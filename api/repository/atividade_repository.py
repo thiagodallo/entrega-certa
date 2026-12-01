@@ -22,6 +22,10 @@ class AtividadeRepository:
         self.sessao.commit()
         return atividade
 
+    def delete(self, atividade: Atividade) -> None:
+        self.sessao.delete(atividade)
+        self.sessao.commit()
+
     def find_by_id(self, atividade_id: int) -> Atividade | None:
         return self.sessao.get(Atividade, atividade_id)
 

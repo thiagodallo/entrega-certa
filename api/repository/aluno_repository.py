@@ -6,11 +6,12 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import exists, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
 
 from api.config.banco import obter_sessao
 from api.model.aluno import Aluno
+from api.model.usuario import Usuario
 
 
 class AlunoRepository:
@@ -21,6 +22,11 @@ class AlunoRepository:
         self.sessao.add(aluno)
         self.sessao.commit()
         return aluno
+
+    def delete_com_acesso(self, aluno: Aluno) -> None:
+        self.sessao.execute(delete(Usuario).where(Usuario.aluno_id == aluno.id))
+        self.sessao.delete(aluno)
+        self.sessao.commit()
 
     def find_by_id(self, aluno_id: int) -> Aluno | None:
         return self.sessao.get(Aluno, aluno_id)

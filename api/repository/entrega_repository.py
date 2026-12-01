@@ -22,6 +22,17 @@ class EntregaRepository:
         self.sessao.commit()
         return entrega
 
+    def delete(self, entrega: Entrega) -> None:
+        self.sessao.delete(entrega)
+        self.sessao.commit()
+
+    def exists_by_aluno_id(self, aluno_id: int) -> bool:
+        return bool(self.sessao.scalar(select(exists().where(Entrega.aluno_id == aluno_id))))
+
+    def exists_by_atividade_id(self, atividade_id: int) -> bool:
+        consulta = select(exists().where(Entrega.atividade_id == atividade_id))
+        return bool(self.sessao.scalar(consulta))
+
     def find_by_id(self, entrega_id: int) -> Entrega | None:
         return self.sessao.get(Entrega, entrega_id)
 

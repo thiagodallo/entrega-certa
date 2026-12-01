@@ -21,6 +21,10 @@ class TurmaRepository:
         self.sessao.commit()
         return turma
 
+    def delete(self, turma: Turma) -> None:
+        self.sessao.delete(turma)
+        self.sessao.commit()
+
     def find_by_id(self, turma_id: int) -> Turma | None:
         return self.sessao.get(Turma, turma_id)
 
