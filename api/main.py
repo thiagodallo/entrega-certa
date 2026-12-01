@@ -16,10 +16,12 @@ from api.config.openapi_config import INFORMACOES_DA_API, documentar_validacao_c
 from api.controller import (
     aluno_controller,
     atividade_controller,
+    autenticacao_controller,
     entrega_controller,
     turma_controller,
 )
 from api.controller.api_exception_handler import registrar_tratadores_de_erro
+from api.seguranca.guardiao import proteger_escritas
 
 PASTA_DO_PAINEL = Path(__file__).resolve().parent.parent / "web"
 
@@ -34,6 +36,8 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(lifespan=ciclo_de_vida, **INFORMACOES_DA_API)
 registrar_tratadores_de_erro(app)
 documentar_validacao_como_400(app)
+proteger_escritas(app)
+app.include_router(autenticacao_controller.router)
 app.include_router(turma_controller.router)
 app.include_router(aluno_controller.router)
 app.include_router(atividade_controller.router)

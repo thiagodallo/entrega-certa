@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, status
 from api.dto.atividade_request_dto import AtividadeRequestDTO
 from api.dto.atividade_response_dto import AtividadeResponseDTO
 from api.dto.erro_dto import ErroDTO
+from api.seguranca.guardiao import UsuarioLogado
 from api.service.atividade_service import AtividadeService
 
 router = APIRouter(prefix="/atividades", tags=["Atividades"])
@@ -22,14 +23,17 @@ router = APIRouter(prefix="/atividades", tags=["Atividades"])
     summary="Cadastra uma atividade para uma turma",
     responses={
         400: {"model": ErroDTO, "description": "Campo inválido"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
         404: {"model": ErroDTO, "description": "Turma não encontrada"},
     },
 )
 def criar(
     request: AtividadeRequestDTO,
+    usuario: UsuarioLogado,
     service: Annotated[AtividadeService, Depends()],
 ) -> AtividadeResponseDTO:
-    return service.criar(request)
+    return service.criar(request, usuario)
 
 
 @router.get("", summary="Lista as atividades")

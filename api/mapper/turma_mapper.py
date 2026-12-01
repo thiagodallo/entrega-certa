@@ -8,8 +8,10 @@ from api.model.turma import Turma
 
 
 class TurmaMapper:
-    def to_entity(self, request: TurmaRequestDTO) -> Turma:
-        return Turma(nome=request.nome, disciplina=request.disciplina)
+    def to_entity(self, request: TurmaRequestDTO, professor_id: int) -> Turma:
+        return Turma(
+            nome=request.nome, disciplina=request.disciplina, professor_id=professor_id
+        )
 
     def to_response(self, turma: Turma) -> TurmaResponseDTO:
         return TurmaResponseDTO(id=turma.id, nome=turma.nome, disciplina=turma.disciplina)

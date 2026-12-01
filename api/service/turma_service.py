@@ -11,7 +11,9 @@ from fastapi import Depends
 from api.dto.turma_request_dto import TurmaRequestDTO
 from api.dto.turma_response_dto import TurmaResponseDTO
 from api.mapper.turma_mapper import TurmaMapper
+from api.model.usuario import Usuario
 from api.repository.turma_repository import TurmaRepository
+from api.service.permissoes import exigir_professor
 from api.service.turma_nao_encontrada_exception import TurmaNaoEncontradaException
 
 
@@ -24,8 +26,9 @@ class TurmaService:
         self.repository = repository
         self.mapper = mapper
 
-    def criar(self, request: TurmaRequestDTO) -> TurmaResponseDTO:
-        turma = self.repository.save(self.mapper.to_entity(request))
+    def criar(self, request: TurmaRequestDTO, usuario: Usuario) -> TurmaResponseDTO:
+        exigir_professor(usuario)
+        turma = self.repository.save(self.mapper.to_entity(request, usuario.id))
         return self.mapper.to_response(turma)
 
     def listar(self) -> list[TurmaResponseDTO]:

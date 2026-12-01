@@ -12,8 +12,10 @@ from fastapi import Depends
 from api.dto.atividade_request_dto import AtividadeRequestDTO
 from api.dto.atividade_response_dto import AtividadeResponseDTO
 from api.mapper.atividade_mapper import AtividadeMapper
+from api.model.usuario import Usuario
 from api.repository.atividade_repository import AtividadeRepository
 from api.repository.turma_repository import TurmaRepository
+from api.service.permissoes import exigir_professor_da_turma
 from api.service.turma_nao_encontrada_exception import TurmaNaoEncontradaException
 
 
@@ -28,10 +30,11 @@ class AtividadeService:
         self.turma_repository = turma_repository
         self.mapper = mapper
 
-    def criar(self, request: AtividadeRequestDTO) -> AtividadeResponseDTO:
+    def criar(self, request: AtividadeRequestDTO, usuario: Usuario) -> AtividadeResponseDTO:
         turma = self.turma_repository.find_by_id(request.turma_id)
         if turma is None:
             raise TurmaNaoEncontradaException(request.turma_id)
+        exigir_professor_da_turma(usuario, turma)
         atividade = self.repository.save(self.mapper.to_entity(request, turma))
         return self.mapper.to_response(atividade)
 

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, status
 from api.dto.erro_dto import ErroDTO
 from api.dto.turma_request_dto import TurmaRequestDTO
 from api.dto.turma_response_dto import TurmaResponseDTO
+from api.seguranca.guardiao import UsuarioLogado
 from api.service.turma_service import TurmaService
 
 router = APIRouter(prefix="/turmas", tags=["Turmas"])
@@ -19,13 +20,18 @@ router = APIRouter(prefix="/turmas", tags=["Turmas"])
     "",
     status_code=status.HTTP_201_CREATED,
     summary="Cadastra uma turma",
-    responses={400: {"model": ErroDTO, "description": "Campo inválido"}},
+    responses={
+        400: {"model": ErroDTO, "description": "Campo inválido"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é professor"},
+    },
 )
 def criar(
     request: TurmaRequestDTO,
+    usuario: UsuarioLogado,
     service: Annotated[TurmaService, Depends()],
 ) -> TurmaResponseDTO:
-    return service.criar(request)
+    return service.criar(request, usuario)
 
 
 @router.get("", summary="Lista as turmas")

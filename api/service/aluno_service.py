@@ -13,8 +13,10 @@ from fastapi import Depends
 from api.dto.aluno_request_dto import AlunoRequestDTO
 from api.dto.aluno_response_dto import AlunoResponseDTO
 from api.mapper.aluno_mapper import AlunoMapper
+from api.model.usuario import Usuario
 from api.repository.aluno_repository import AlunoRepository
 from api.repository.turma_repository import TurmaRepository
+from api.service.permissoes import exigir_professor_da_turma
 from api.service.regra_de_negocio_exception import RegraDeNegocioException
 from api.service.turma_nao_encontrada_exception import TurmaNaoEncontradaException
 
@@ -30,10 +32,11 @@ class AlunoService:
         self.turma_repository = turma_repository
         self.mapper = mapper
 
-    def criar(self, request: AlunoRequestDTO) -> AlunoResponseDTO:
+    def criar(self, request: AlunoRequestDTO, usuario: Usuario) -> AlunoResponseDTO:
         turma = self.turma_repository.find_by_id(request.turma_id)
         if turma is None:
             raise TurmaNaoEncontradaException(request.turma_id)
+        exigir_professor_da_turma(usuario, turma)
         if self.repository.exists_by_email(request.email):
             raise RegraDeNegocioException("Já existe um aluno com este e-mail")
         aluno = self.repository.save(self.mapper.to_entity(request, turma))

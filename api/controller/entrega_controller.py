@@ -14,6 +14,7 @@ from api.dto.entrega_reenvio_request_dto import EntregaReenvioRequestDTO
 from api.dto.entrega_request_dto import EntregaRequestDTO
 from api.dto.entrega_response_dto import EntregaResponseDTO
 from api.dto.erro_dto import ErroDTO
+from api.seguranca.guardiao import UsuarioLogado
 from api.service.entrega_service import EntregaService
 
 router = APIRouter(prefix="/entregas", tags=["Entregas"])
@@ -25,14 +26,17 @@ router = APIRouter(prefix="/entregas", tags=["Entregas"])
     summary="Registra a entrega de um aluno (R1, R2 e R3)",
     responses={
         400: {"model": ErroDTO, "description": "Campo inválido ou regra R1, R2 ou R3 violada"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o próprio aluno"},
         404: {"model": ErroDTO, "description": "Atividade ou aluno não encontrado"},
     },
 )
 def registrar(
     request: EntregaRequestDTO,
+    usuario: UsuarioLogado,
     service: Annotated[EntregaService, Depends()],
 ) -> EntregaResponseDTO:
-    return service.registrar(request)
+    return service.registrar(request, usuario)
 
 
 @router.get("", summary="Lista as entregas")
@@ -54,15 +58,18 @@ def buscar_por_id(id: int, service: Annotated[EntregaService, Depends()]) -> Ent
     summary="Troca o link de uma entrega ainda não corrigida (R2 e R3)",
     responses={
         400: {"model": ErroDTO, "description": "Campo inválido ou regra R2 ou R3 violada"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o próprio aluno"},
         404: {"model": ErroDTO, "description": "Entrega não encontrada"},
     },
 )
 def reenviar(
     id: int,
     request: EntregaReenvioRequestDTO,
+    usuario: UsuarioLogado,
     service: Annotated[EntregaService, Depends()],
 ) -> EntregaResponseDTO:
-    return service.reenviar(id, request)
+    return service.reenviar(id, request, usuario)
 
 
 @router.put(
@@ -70,12 +77,15 @@ def reenviar(
     summary="Lança a nota de uma entrega (R4)",
     responses={
         400: {"model": ErroDTO, "description": "Campo inválido ou regra R4 violada"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
         404: {"model": ErroDTO, "description": "Entrega não encontrada"},
     },
 )
 def corrigir(
     id: int,
     request: EntregaCorrecaoRequestDTO,
+    usuario: UsuarioLogado,
     service: Annotated[EntregaService, Depends()],
 ) -> EntregaResponseDTO:
-    return service.corrigir(id, request)
+    return service.corrigir(id, request, usuario)

@@ -21,12 +21,14 @@ from api.dto.entrega_request_dto import EntregaRequestDTO
 from api.dto.entrega_response_dto import EntregaResponseDTO
 from api.mapper.entrega_mapper import EntregaMapper
 from api.model.entrega import Entrega
+from api.model.usuario import Usuario
 from api.repository.aluno_repository import AlunoRepository
 from api.repository.atividade_repository import AtividadeRepository
 from api.repository.entrega_repository import EntregaRepository
 from api.service.aluno_nao_encontrado_exception import AlunoNaoEncontradoException
 from api.service.atividade_nao_encontrada_exception import AtividadeNaoEncontradaException
 from api.service.entrega_nao_encontrada_exception import EntregaNaoEncontradaException
+from api.service.permissoes import exigir_o_proprio_aluno, exigir_professor_da_turma
 from api.service.regra_de_negocio_exception import RegraDeNegocioException
 
 TOLERANCIA_DE_ATRASO = timedelta(days=1)
@@ -47,7 +49,8 @@ class EntregaService:
         self.aluno_repository = aluno_repository
         self.mapper = mapper
 
-    def registrar(self, request: EntregaRequestDTO) -> EntregaResponseDTO:
+    def registrar(self, request: EntregaRequestDTO, usuario: Usuario) -> EntregaResponseDTO:
+        exigir_o_proprio_aluno(usuario, request.aluno_id)
         atividade = self.atividade_repository.find_by_id(request.atividade_id)
         if atividade is None:
             raise AtividadeNaoEncontradaException(request.atividade_id)
@@ -68,8 +71,11 @@ class EntregaService:
     def buscar_por_id(self, entrega_id: int) -> EntregaResponseDTO:
         return self.mapper.to_response(self._buscar_entrega(entrega_id))
 
-    def reenviar(self, entrega_id: int, request: EntregaReenvioRequestDTO) -> EntregaResponseDTO:
+    def reenviar(
+        self, entrega_id: int, request: EntregaReenvioRequestDTO, usuario: Usuario
+    ) -> EntregaResponseDTO:
         entrega = self._buscar_entrega(entrega_id)
+        exigir_o_proprio_aluno(usuario, entrega.aluno_id)
         if entrega.corrigida_em is not None:
             raise RegraDeNegocioException(
                 "R3: a entrega já foi corrigida e não pode ser reenviada"
@@ -78,8 +84,11 @@ class EntregaService:
         entrega.link = request.link
         return self.mapper.to_response(self.repository.save(entrega))
 
-    def corrigir(self, entrega_id: int, request: EntregaCorrecaoRequestDTO) -> EntregaResponseDTO:
+    def corrigir(
+        self, entrega_id: int, request: EntregaCorrecaoRequestDTO, usuario: Usuario
+    ) -> EntregaResponseDTO:
         entrega = self._buscar_entrega(entrega_id)
+        exigir_professor_da_turma(usuario, entrega.atividade.turma)
         if request.nota > entrega.nota_teto:
             raise RegraDeNegocioException("R4: a nota não pode passar do teto desta entrega")
         entrega.nota = request.nota
