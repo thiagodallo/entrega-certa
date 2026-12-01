@@ -10,8 +10,10 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from api.dto.aluno_filtro_dto import AlunoFiltroDTO
 from api.dto.aluno_request_dto import AlunoRequestDTO
 from api.dto.aluno_response_dto import AlunoResponseDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
 from api.mapper.aluno_mapper import AlunoMapper
 from api.model.aluno import Aluno
 from api.model.turma import Turma
@@ -48,8 +50,11 @@ class AlunoService:
         aluno = self.repository.save(self.mapper.to_entity(request, turma))
         return self.mapper.to_response(aluno)
 
-    def listar(self) -> list[AlunoResponseDTO]:
-        return self.mapper.to_response_list(self.repository.find_all())
+    def listar(self, filtro: AlunoFiltroDTO) -> PaginaResponseDTO[AlunoResponseDTO]:
+        itens, total = self.repository.find_page(filtro)
+        return PaginaResponseDTO[AlunoResponseDTO].montar(
+            self.mapper.to_response_list(itens), total, filtro
+        )
 
     def buscar_por_id(self, aluno_id: int) -> AlunoResponseDTO:
         return self.mapper.to_response(self._buscar_aluno(aluno_id))

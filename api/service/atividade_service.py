@@ -10,8 +10,10 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from api.dto.atividade_filtro_dto import AtividadeFiltroDTO
 from api.dto.atividade_request_dto import AtividadeRequestDTO
 from api.dto.atividade_response_dto import AtividadeResponseDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
 from api.mapper.atividade_mapper import AtividadeMapper
 from api.model.atividade import Atividade
 from api.model.turma import Turma
@@ -44,8 +46,11 @@ class AtividadeService:
         atividade = self.repository.save(self.mapper.to_entity(request, turma))
         return self.mapper.to_response(atividade)
 
-    def listar(self) -> list[AtividadeResponseDTO]:
-        return self.mapper.to_response_list(self.repository.find_all())
+    def listar(self, filtro: AtividadeFiltroDTO) -> PaginaResponseDTO[AtividadeResponseDTO]:
+        itens, total = self.repository.find_page(filtro)
+        return PaginaResponseDTO[AtividadeResponseDTO].montar(
+            self.mapper.to_response_list(itens), total, filtro
+        )
 
     def buscar_por_id(self, atividade_id: int) -> AtividadeResponseDTO:
         return self.mapper.to_response(self._buscar_atividade(atividade_id))

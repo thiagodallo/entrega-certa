@@ -48,6 +48,3 @@ class AtividadeRepository:
             "notaMaxima": Atividade.nota_maxima,
         }
         return paginar(self.sessao, consulta, filtro, colunas)
-
-    def find_all(self) -> list[Atividade]:
-        return list(self.sessao.scalars(select(Atividade).order_by(Atividade.id)))

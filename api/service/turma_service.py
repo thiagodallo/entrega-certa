@@ -9,6 +9,8 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from api.dto.pagina_response_dto import PaginaResponseDTO
+from api.dto.turma_filtro_dto import TurmaFiltroDTO
 from api.dto.turma_request_dto import TurmaRequestDTO
 from api.dto.turma_response_dto import TurmaResponseDTO
 from api.mapper.turma_mapper import TurmaMapper
@@ -34,8 +36,11 @@ class TurmaService:
         turma = self.repository.save(self.mapper.to_entity(request, usuario.id))
         return self.mapper.to_response(turma)
 
-    def listar(self) -> list[TurmaResponseDTO]:
-        return self.mapper.to_response_list(self.repository.find_all())
+    def listar(self, filtro: TurmaFiltroDTO) -> PaginaResponseDTO[TurmaResponseDTO]:
+        itens, total = self.repository.find_page(filtro)
+        return PaginaResponseDTO[TurmaResponseDTO].montar(
+            self.mapper.to_response_list(itens), total, filtro
+        )
 
     def buscar_por_id(self, turma_id: int) -> TurmaResponseDTO:
         return self.mapper.to_response(self._buscar_turma(turma_id))

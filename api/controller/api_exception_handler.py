@@ -33,6 +33,7 @@ MENSAGENS_DE_VALIDACAO = {
     "less_than": "Valor acima do máximo permitido",
     "less_than_equal": "Valor acima do máximo permitido",
     "int_parsing": "Precisa ser um número inteiro",
+    "bool_parsing": "Use true ou false",
     "decimal_parsing": "Precisa ser um número",
     "decimal_max_digits": "Número grande demais",
     "decimal_max_places": "Use no máximo duas casas decimais",

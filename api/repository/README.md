@@ -10,4 +10,4 @@ class TurmaRepository:
         self.sessao = sessao
 ```
 
-Os métodos seguem os nomes do Spring Data, para o código ficar igual ao desenho da disciplina: `save`, `find_by_id`, `find_all`.
+Os métodos seguem os nomes do Spring Data, para o código ficar igual ao desenho da disciplina: `save`, `find_by_id`, `find_page`.

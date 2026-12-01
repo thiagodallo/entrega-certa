@@ -7,13 +7,15 @@
 # SITUAÇÃO: implementada.
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from api.dto.entrega_correcao_request_dto import EntregaCorrecaoRequestDTO
+from api.dto.entrega_filtro_dto import EntregaFiltroDTO
 from api.dto.entrega_reenvio_request_dto import EntregaReenvioRequestDTO
 from api.dto.entrega_request_dto import EntregaRequestDTO
 from api.dto.entrega_response_dto import EntregaResponseDTO
 from api.dto.erro_dto import ErroDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
 from api.seguranca.guardiao import UsuarioLogado
 from api.service.entrega_service import EntregaService
 
@@ -40,8 +42,11 @@ def registrar(
 
 
 @router.get("", summary="Lista as entregas")
-def listar(service: Annotated[EntregaService, Depends()]) -> list[EntregaResponseDTO]:
-    return service.listar()
+def listar(
+    filtro: Annotated[EntregaFiltroDTO, Query()],
+    service: Annotated[EntregaService, Depends()],
+) -> PaginaResponseDTO[EntregaResponseDTO]:
+    return service.listar(filtro)
 
 
 @router.get(

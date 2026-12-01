@@ -5,9 +5,11 @@
 # SITUAÇÃO: implementada.
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from api.dto.erro_dto import ErroDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
+from api.dto.turma_filtro_dto import TurmaFiltroDTO
 from api.dto.turma_request_dto import TurmaRequestDTO
 from api.dto.turma_response_dto import TurmaResponseDTO
 from api.seguranca.guardiao import UsuarioLogado
@@ -35,8 +37,11 @@ def criar(
 
 
 @router.get("", summary="Lista as turmas")
-def listar(service: Annotated[TurmaService, Depends()]) -> list[TurmaResponseDTO]:
-    return service.listar()
+def listar(
+    filtro: Annotated[TurmaFiltroDTO, Query()],
+    service: Annotated[TurmaService, Depends()],
+) -> PaginaResponseDTO[TurmaResponseDTO]:
+    return service.listar(filtro)
 
 
 @router.get(

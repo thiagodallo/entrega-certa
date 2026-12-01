@@ -16,9 +16,11 @@ from typing import Annotated
 from fastapi import Depends
 
 from api.dto.entrega_correcao_request_dto import EntregaCorrecaoRequestDTO
+from api.dto.entrega_filtro_dto import EntregaFiltroDTO
 from api.dto.entrega_reenvio_request_dto import EntregaReenvioRequestDTO
 from api.dto.entrega_request_dto import EntregaRequestDTO
 from api.dto.entrega_response_dto import EntregaResponseDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
 from api.mapper.entrega_mapper import EntregaMapper
 from api.model.entrega import Entrega
 from api.model.usuario import Usuario
@@ -65,8 +67,11 @@ class EntregaService:
         self._aplicar_prazo(entrega, datetime.now().replace(microsecond=0))
         return self.mapper.to_response(self.repository.save(entrega))
 
-    def listar(self) -> list[EntregaResponseDTO]:
-        return self.mapper.to_response_list(self.repository.find_all())
+    def listar(self, filtro: EntregaFiltroDTO) -> PaginaResponseDTO[EntregaResponseDTO]:
+        itens, total = self.repository.find_page(filtro)
+        return PaginaResponseDTO[EntregaResponseDTO].montar(
+            self.mapper.to_response_list(itens), total, filtro
+        )
 
     def buscar_por_id(self, entrega_id: int) -> EntregaResponseDTO:
         return self.mapper.to_response(self._buscar_entrega(entrega_id))

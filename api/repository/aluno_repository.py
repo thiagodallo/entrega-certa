@@ -44,8 +44,5 @@ class AlunoRepository:
         colunas = {"id": Aluno.id, "nome": Aluno.nome, "email": Aluno.email}
         return paginar(self.sessao, consulta, filtro, colunas)
 
-    def find_all(self) -> list[Aluno]:
-        return list(self.sessao.scalars(select(Aluno).order_by(Aluno.id)))
-
     def exists_by_email(self, email: str) -> bool:
         return bool(self.sessao.scalar(select(exists().where(Aluno.email == email))))

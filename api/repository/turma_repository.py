@@ -42,6 +42,3 @@ class TurmaRepository:
             consulta = consulta.where(Turma.professor_id == filtro.professor_id)
         colunas = {"id": Turma.id, "nome": Turma.nome, "disciplina": Turma.disciplina}
         return paginar(self.sessao, consulta, filtro, colunas)
-
-    def find_all(self) -> list[Turma]:
-        return list(self.sessao.scalars(select(Turma).order_by(Turma.id)))

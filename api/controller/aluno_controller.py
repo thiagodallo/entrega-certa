@@ -5,11 +5,13 @@
 # SITUAÇÃO: implementada.
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
+from api.dto.aluno_filtro_dto import AlunoFiltroDTO
 from api.dto.aluno_request_dto import AlunoRequestDTO
 from api.dto.aluno_response_dto import AlunoResponseDTO
 from api.dto.erro_dto import ErroDTO
+from api.dto.pagina_response_dto import PaginaResponseDTO
 from api.seguranca.guardiao import UsuarioLogado
 from api.service.aluno_service import AlunoService
 
@@ -36,8 +38,11 @@ def criar(
 
 
 @router.get("", summary="Lista os alunos")
-def listar(service: Annotated[AlunoService, Depends()]) -> list[AlunoResponseDTO]:
-    return service.listar()
+def listar(
+    filtro: Annotated[AlunoFiltroDTO, Query()],
+    service: Annotated[AlunoService, Depends()],
+) -> PaginaResponseDTO[AlunoResponseDTO]:
+    return service.listar(filtro)
 
 
 @router.get(

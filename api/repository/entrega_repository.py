@@ -56,9 +56,6 @@ class EntregaRepository:
         colunas = {"id": Entrega.id, "entregueEm": Entrega.entregue_em, "nota": Entrega.nota}
         return paginar(self.sessao, consulta, filtro, colunas)
 
-    def find_all(self) -> list[Entrega]:
-        return list(self.sessao.scalars(select(Entrega).order_by(Entrega.id)))
-
     def exists_by_atividade_id_and_aluno_id(self, atividade_id: int, aluno_id: int) -> bool:
         consulta = select(
             exists().where(Entrega.atividade_id == atividade_id, Entrega.aluno_id == aluno_id)
