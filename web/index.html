@@ -18,6 +18,53 @@
 
   <main class="palco">
     <div class="passos">
+      <section class="passo" aria-labelledby="titulo-acesso">
+        <header class="passo-topo">
+          <h2 id="titulo-acesso">0. Acesso</h2>
+          <code>POST /auth/login</code>
+        </header>
+        <form data-metodo="POST" data-caminho="/auth/login">
+          <label>E-mail
+            <input name="email" autocomplete="off">
+          </label>
+          <label>Senha
+            <input name="senha" type="password" autocomplete="off">
+          </label>
+          <div class="acoes">
+            <button type="submit">Entrar</button>
+            <button type="button" class="secundario" id="sair">Sair</button>
+          </div>
+        </form>
+        <form data-metodo="POST" data-caminho="/auth/cadastro">
+          <label>Nome do professor
+            <input name="nome" autocomplete="off">
+          </label>
+          <label>E-mail
+            <input name="email" autocomplete="off">
+          </label>
+          <label>Senha
+            <input name="senha" type="password" autocomplete="off">
+          </label>
+          <label>Código de convite
+            <input name="codigoConvite" autocomplete="off">
+          </label>
+          <div class="acoes">
+            <button type="submit">Cadastrar professor</button>
+          </div>
+        </form>
+        <form data-metodo="POST" data-caminho="/alunos/{id}/acesso">
+          <label>Id do aluno
+            <input name="id" inputmode="numeric" data-no-caminho data-id-de="aluno">
+          </label>
+          <label>Senha inicial do aluno
+            <input name="senha" type="password" autocomplete="off">
+          </label>
+          <div class="acoes">
+            <button type="submit">Criar acesso do aluno</button>
+          </div>
+        </form>
+      </section>
+
       <section class="passo" aria-labelledby="titulo-turma">
         <header class="passo-topo">
           <h2 id="titulo-turma">1. Turma</h2>

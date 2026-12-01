@@ -2,12 +2,13 @@ const listaDeRespostas = document.querySelector("#lista-de-respostas");
 const avisoDeVazio = document.querySelector("#respostas-vazio");
 const botaoLimpar = document.querySelector("#limpar-respostas");
 const LIMITE_DE_RESPOSTAS = 12;
+let tokenDeAcesso = null;
 
 function montarRequisicao(formulario) {
   let caminho = formulario.dataset.caminho;
   const corpo = {};
   for (const campo of formulario.querySelectorAll("input[name]")) {
-    const texto = campo.value.trim();
+    const texto = campo.type === "password" ? campo.value : campo.value.trim();
     if ("noCaminho" in campo.dataset) {
       caminho = caminho.replace(`{${campo.name}}`, encodeURIComponent(texto));
       continue;
@@ -21,6 +22,7 @@ function montarRequisicao(formulario) {
 
 async function chamarApi(metodo, caminho, corpo) {
   const opcoes = { method: metodo, headers: { Accept: "application/json" } };
+  if (tokenDeAcesso) opcoes.headers.Authorization = `Bearer ${tokenDeAcesso}`;
   if (metodo !== "GET") {
     opcoes.headers["Content-Type"] = "application/json";
     opcoes.body = JSON.stringify(corpo);
@@ -72,6 +74,10 @@ async function enviar(metodo, caminho, corpo, botao, entidade) {
   botao.textContent = "Enviando…";
   try {
     const { status, dados } = await chamarApi(metodo, caminho, corpo);
+    if (status === 200 && caminho === "/auth/login") {
+      tokenDeAcesso = dados.token;
+      dados.token = "(guardado nesta página)";
+    }
     mostrarResposta(metodo, caminho, status, dados);
     if (entidade && status === 201) preencherIdCriado(entidade, dados.id);
   } catch {
@@ -110,6 +116,11 @@ for (const botao of document.querySelectorAll("button[data-dias]")) {
     botao.form.elements.prazo.value = dataLocal(Number(botao.dataset.dias));
   });
 }
+
+document.querySelector("#sair").addEventListener("click", () => {
+  tokenDeAcesso = null;
+  mostrarResposta("SAIR", "", "ok", { mensagem: "Token apagado desta página." });
+});
 
 botaoLimpar.addEventListener("click", () => {
   listaDeRespostas.replaceChildren();
