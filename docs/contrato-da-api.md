@@ -23,7 +23,7 @@ A API simples do projeto.
 
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
-| `GET` | `/turmas` | Lista as turmas | Nenhuma | lista de `TurmaResponseDTO` | `200` | Nenhum | sim |
+| `GET` | `/turmas` | Lista as turmas | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `TurmaResponseDTO` | `200` | `400` | sim |
 | `GET` | `/turmas/{id}` | Busca uma turma | Nenhuma | `TurmaResponseDTO` | `200` | `404` | sim |
 | `POST` | `/turmas` | Cadastra uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `201` | `400` | sim |
 | `PUT` | `/turmas/{id}` | Atualiza uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
@@ -34,7 +34,7 @@ A API simples do projeto.
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
 | `POST` | `/alunos` | Cadastra um aluno em uma turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `201` | `400`, `404` | sim |
-| `GET` | `/alunos` | Lista os alunos | Nenhuma | lista de `AlunoResponseDTO` | `200` | Nenhum | sim |
+| `GET` | `/alunos` | Lista os alunos | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `AlunoResponseDTO` | `200` | `400` | sim |
 | `GET` | `/alunos/{id}` | Busca um aluno | Nenhuma | `AlunoResponseDTO` | `200` | `404` | sim |
 | `PUT` | `/alunos/{id}` | Atualiza um aluno e o login dele. Com entregas, não muda de turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
 | `DELETE` | `/alunos/{id}` | Remove um aluno sem entregas, com o login dele | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
@@ -44,7 +44,7 @@ A API simples do projeto.
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
 | `POST` | `/atividades` | Cadastra uma atividade para uma turma | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `201` | `400`, `404` | sim |
-| `GET` | `/atividades` | Lista as atividades | Nenhuma | lista de `AtividadeResponseDTO` | `200` | Nenhum | sim |
+| `GET` | `/atividades` | Lista as atividades | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `AtividadeResponseDTO` | `200` | `400` | sim |
 | `GET` | `/atividades/{id}` | Busca uma atividade | Nenhuma | `AtividadeResponseDTO` | `200` | `404` | sim |
 | `PUT` | `/atividades/{id}` | Atualiza uma atividade. Com entregas, prazo, nota máxima e turma não mudam | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
 | `DELETE` | `/atividades/{id}` | Remove uma atividade sem entregas | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
@@ -53,9 +53,11 @@ A API simples do projeto.
 
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
-| `GET` | `/entregas` | Lista as entregas | Nenhuma | lista de `EntregaResponseDTO` | `200` | Nenhum | sim |
+| `GET` | `/entregas` | Lista as entregas | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `EntregaResponseDTO` | `200` | `400` | sim |
 | `GET` | `/entregas/{id}` | Busca uma entrega | Nenhuma | `EntregaResponseDTO` | `200` | `404` | sim |
 | `DELETE` | `/entregas/{id}` | O aluno remove a própria entrega ainda não corrigida (R3) | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
+
+Os campos de ordenação e os filtros de cada listagem estão no [README](../README.md#listagens-página-ordem-e-filtros).
 
 ### Rotas que não são CRUD
 

@@ -149,6 +149,29 @@ Todo erro sai no mesmo formato. Este é o `400` de uma regra de negócio violada
 
 Um campo inválido também devolve `400`, com a lista `campos` dizendo qual campo corrigir. Um id que não existe devolve `404`.
 
+### Listagens: página, ordem e filtros
+
+Os quatro `GET` de listagem aceitam `page` (a partir de 0), `size` (1 a 100, padrão 20) e `sort` (`campo,asc` ou `campo,desc`, padrão `id,asc`). Os filtros são opcionais e se combinam. Parâmetro inválido devolve `400`.
+
+| Listagem | Ordena por | Filtros |
+|---|---|---|
+| `/turmas` | `id`, `nome`, `disciplina` | `nome`, `disciplina`, `professorId` |
+| `/alunos` | `id`, `nome`, `email` | `nome`, `email`, `turmaId` |
+| `/atividades` | `id`, `titulo`, `prazo`, `notaMaxima` | `titulo`, `turmaId`, `prazoDe`, `prazoAte` |
+| `/entregas` | `id`, `entregueEm`, `nota` | `atividadeId`, `alunoId`, `turmaId`, `atrasada`, `corrigida` |
+
+Os filtros de texto procuram um trecho, sem diferenciar maiúsculas. Exemplo: `GET /turmas?disciplina=back&sort=nome,asc&page=0&size=10` responde `200`:
+
+```json
+{
+  "content": [{ "id": 1, "nome": "3ª fase noturno", "disciplina": "Backend" }],
+  "page": 0,
+  "size": 10,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
 ### Atualizar e remover
 
 Todas exigem token e respondem `400`, `401`, `403` ou `404` em caso de erro.
@@ -201,7 +224,7 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 | Estrutura | As 4 entidades têm todas as camadas |
 | API e regras | As quatro entidades têm cadastro, listagem, busca, atualização e remoção. A entrega é atualizada pelo reenvio e pela correção. As quatro regras, R1 a R4, estão implementadas no `EntregaService` |
 
-**Ainda não funciona:** paginação, ordenação e filtros nas listagens, e as estatísticas por turma.
+**Ainda não funciona:** as estatísticas por turma.
 
 ## Documentação
 
