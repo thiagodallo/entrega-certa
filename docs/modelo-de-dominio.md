@@ -60,8 +60,8 @@ A dupla `(atividade_id, aluno_id)` é única: cada aluno tem uma entrega por ati
 
 | De | Para | Tipo | No banco | No código |
 |---|---|---|---|---|
-| Aluno | Turma | muitos para um | `alunos.turma_id` referencia `turmas(id)` | `relationship` em `Aluno` |
-| Atividade | Turma | muitos para um | `atividades.turma_id` referencia `turmas(id)` | `relationship` em `Atividade` |
+| Aluno | Turma | muitos para um | `alunos.turma_id` referencia `turmas(id)` | `turma` em `Aluno`, e a lista do outro lado em `Turma` |
+| Atividade | Turma | muitos para um | `atividades.turma_id` referencia `turmas(id)` | `turma` em `Atividade`, e a lista do outro lado em `Turma` |
 | Entrega | Atividade | muitos para um | `entregas.atividade_id` referencia `atividades(id)` | `relationship` em `Entrega` |
 | Entrega | Aluno | muitos para um | `entregas.aluno_id` referencia `alunos(id)` | `relationship` em `Entrega` |
 

@@ -2,7 +2,7 @@
 
 O contrato é o que o cliente da API enxerga: rotas, JSON e status.
 
-> Situação na entrega da Etapa 1. A coluna **Funciona** diz `sim` para as rotas que já respondem (a API simples e as que as regras de negócio usam) e `não` para as que ficam para a próxima etapa.
+> A coluna **Funciona** diz se a rota já responde. Toda escrita exige token: sem ele, `401`; sem permissão, `403` (ver [plano-da-carta.md](plano-da-carta.md)).
 
 ## Convenções
 
@@ -26,8 +26,8 @@ A API simples do projeto.
 | `GET` | `/turmas` | Lista as turmas | Nenhuma | lista de `TurmaResponseDTO` | `200` | Nenhum | sim |
 | `GET` | `/turmas/{id}` | Busca uma turma | Nenhuma | `TurmaResponseDTO` | `200` | `404` | sim |
 | `POST` | `/turmas` | Cadastra uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `201` | `400` | sim |
-| `PUT` | `/turmas/{id}` | Atualiza uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `200` | `400`, `404` | não |
-| `DELETE` | `/turmas/{id}` | Remove uma turma | Nenhuma | Nenhuma (sem corpo) | `204` | `404` | não |
+| `PUT` | `/turmas/{id}` | Atualiza uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
+| `DELETE` | `/turmas/{id}` | Remove uma turma sem alunos e sem atividades | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
 
 ### Alunos
 
@@ -35,9 +35,9 @@ A API simples do projeto.
 |---|---|---|---|---|---|---|---|
 | `POST` | `/alunos` | Cadastra um aluno em uma turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `201` | `400`, `404` | sim |
 | `GET` | `/alunos` | Lista os alunos | Nenhuma | lista de `AlunoResponseDTO` | `200` | Nenhum | sim |
-| `GET` | `/alunos/{id}` | Busca um aluno | Nenhuma | `AlunoResponseDTO` | `200` | `404` | não |
-| `PUT` | `/alunos/{id}` | Atualiza um aluno | `AlunoRequestDTO` | `AlunoResponseDTO` | `200` | `400`, `404` | não |
-| `DELETE` | `/alunos/{id}` | Remove um aluno | Nenhuma | Nenhuma (sem corpo) | `204` | `404` | não |
+| `GET` | `/alunos/{id}` | Busca um aluno | Nenhuma | `AlunoResponseDTO` | `200` | `404` | sim |
+| `PUT` | `/alunos/{id}` | Atualiza um aluno e o login dele. Com entregas, não muda de turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
+| `DELETE` | `/alunos/{id}` | Remove um aluno sem entregas, com o login dele | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
 
 ### Atividades
 
@@ -45,11 +45,9 @@ A API simples do projeto.
 |---|---|---|---|---|---|---|---|
 | `POST` | `/atividades` | Cadastra uma atividade para uma turma | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `201` | `400`, `404` | sim |
 | `GET` | `/atividades` | Lista as atividades | Nenhuma | lista de `AtividadeResponseDTO` | `200` | Nenhum | sim |
-| `GET` | `/atividades/{id}` | Busca uma atividade | Nenhuma | `AtividadeResponseDTO` | `200` | `404` | não |
-| `PUT` | `/atividades/{id}` | Atualiza uma atividade | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `200` | `400`, `404` | não |
-| `DELETE` | `/atividades/{id}` | Remove uma atividade | Nenhuma | Nenhuma (sem corpo) | `204` | `404` | não |
-
-`POST /alunos` e `POST /atividades` já funcionam porque as regras das entregas precisam de um aluno e de uma atividade cadastrados.
+| `GET` | `/atividades/{id}` | Busca uma atividade | Nenhuma | `AtividadeResponseDTO` | `200` | `404` | sim |
+| `PUT` | `/atividades/{id}` | Atualiza uma atividade. Com entregas, prazo, nota máxima e turma não mudam | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
+| `DELETE` | `/atividades/{id}` | Remove uma atividade sem entregas | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
 
 ### Entregas
 
@@ -57,6 +55,7 @@ A API simples do projeto.
 |---|---|---|---|---|---|---|---|
 | `GET` | `/entregas` | Lista as entregas | Nenhuma | lista de `EntregaResponseDTO` | `200` | Nenhum | sim |
 | `GET` | `/entregas/{id}` | Busca uma entrega | Nenhuma | `EntregaResponseDTO` | `200` | `404` | sim |
+| `DELETE` | `/entregas/{id}` | O aluno remove a própria entrega ainda não corrigida (R3) | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
 
 ### Rotas que não são CRUD
 

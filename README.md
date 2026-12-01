@@ -88,10 +88,10 @@ A API é organizada em camadas. Uma requisição entra pelo Controller, passa pe
 
 | Entidade | Migration | Model | Repository | DTOs | Mapper | Service | Controller |
 |---|---|---|---|---|---|---|---|
-| Turma | `V1__criar_turmas.py`, pronta | `Turma`, pronta | `TurmaRepository`, pronta | `TurmaRequestDTO`, `TurmaResponseDTO`, prontos | `TurmaMapper`, implementada | `TurmaService`, em parte (falta `PUT` e `DELETE`) | `turma_controller`, em parte (falta `PUT` e `DELETE`) |
-| Aluno | `V2__criar_alunos.py`, pronta | `Aluno`, pronta | `AlunoRepository`, pronta | `AlunoRequestDTO`, `AlunoResponseDTO`, prontos | `AlunoMapper`, implementada | `AlunoService`, em parte (só o cadastro) | `aluno_controller`, em parte (só o `POST`) |
-| Atividade | `V3__criar_atividades.py`, pronta | `Atividade`, pronta | `AtividadeRepository`, pronta | `AtividadeRequestDTO`, `AtividadeResponseDTO`, prontos | `AtividadeMapper`, implementada | `AtividadeService`, em parte (só o cadastro) | `atividade_controller`, em parte (só o `POST`) |
-| Entrega | `V4__criar_entregas.py`, pronta | `Entrega`, pronta | `EntregaRepository`, pronta | `EntregaRequestDTO`, `EntregaReenvioRequestDTO`, `EntregaCorrecaoRequestDTO`, `EntregaResponseDTO`, `AtividadeResumoResponseDTO`, `AlunoResumoResponseDTO`, prontos | `EntregaMapper`, implementada | `EntregaService`, implementada (R1 a R4; falta só a listagem) | `entrega_controller`, implementada (falta só a listagem) |
+| Turma | `V1__criar_turmas.py`, pronta | `Turma`, pronta | `TurmaRepository`, pronta | `TurmaRequestDTO`, `TurmaResponseDTO`, prontos | `TurmaMapper`, implementada | `TurmaService`, implementada | `turma_controller`, implementada |
+| Aluno | `V2__criar_alunos.py`, pronta | `Aluno`, pronta | `AlunoRepository`, pronta | `AlunoRequestDTO`, `AlunoResponseDTO`, prontos | `AlunoMapper`, implementada | `AlunoService`, implementada | `aluno_controller`, implementada |
+| Atividade | `V3__criar_atividades.py`, pronta | `Atividade`, pronta | `AtividadeRepository`, pronta | `AtividadeRequestDTO`, `AtividadeResponseDTO`, prontos | `AtividadeMapper`, implementada | `AtividadeService`, implementada | `atividade_controller`, implementada |
+| Entrega | `V4__criar_entregas.py`, pronta | `Entrega`, pronta | `EntregaRepository`, pronta | `EntregaRequestDTO`, `EntregaReenvioRequestDTO`, `EntregaCorrecaoRequestDTO`, `EntregaResponseDTO`, `AtividadeResumoResponseDTO`, `AlunoResumoResponseDTO`, prontos | `EntregaMapper`, implementada | `EntregaService`, implementada (R1 a R4) | `entrega_controller`, implementada |
 
 Fora das entidades ficam a conexão com o banco, as migrations na subida, o Swagger e o formato único de erro, em `api/config` e `api/controller/api_exception_handler.py`. As exceções de `404` de cada entidade (`TurmaNaoEncontradaException` e as outras três) moram em `api/service`.
 
@@ -149,16 +149,21 @@ Todo erro sai no mesmo formato. Este é o `400` de uma regra de negócio violada
 
 Um campo inválido também devolve `400`, com a lista `campos` dizendo qual campo corrigir. Um id que não existe devolve `404`.
 
-### As planejadas
+### Atualizar e remover
 
-Estão no contrato, mas ainda não respondem.
+Todas exigem token e respondem `400`, `401`, `403` ou `404` em caso de erro.
 
-| Recurso | O que vai fazer |
-|---|---|
-| `/turmas` | Atualizar e remover turmas (`PUT` e `DELETE`) |
-| `/alunos` | Listar, buscar, atualizar e remover alunos |
-| `/atividades` | Listar, buscar, atualizar e remover atividades |
-| `/entregas` | Listar as entregas |
+| Verbo | Caminho | Quem pode | Quando é recusada |
+|---|---|---|---|
+| `PUT` | `/turmas/{id}` | Professor da turma | Campo inválido |
+| `DELETE` | `/turmas/{id}` | Professor da turma | Turma com alunos ou atividades |
+| `PUT` | `/alunos/{id}` | Professor da turma | E-mail em uso, ou troca de turma de quem já tem entregas |
+| `DELETE` | `/alunos/{id}` | Professor da turma | Aluno com entregas |
+| `PUT` | `/atividades/{id}` | Professor da turma | Com entregas, prazo, nota máxima e turma não mudam |
+| `DELETE` | `/atividades/{id}` | Professor da turma | Atividade com entregas |
+| `DELETE` | `/entregas/{id}` | O próprio aluno | Entrega já corrigida (R3) |
+
+As consultas `GET /alunos`, `GET /alunos/{id}`, `GET /atividades`, `GET /atividades/{id}` e `GET /entregas` também respondem.
 
 O contrato completo, com todas as rotas e os DTOs, está em [docs/contrato-da-api.md](docs/contrato-da-api.md).
 
@@ -194,9 +199,9 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 |---|---|
 | Desenho | Pronto: problema e regras neste README; modelo de domínio e contrato da API em `docs/`, iguais ao código |
 | Estrutura | As 4 entidades têm todas as camadas |
-| API e regras | A API simples de `/turmas`, os cadastros e as listagens de alunos e de atividades, a listagem de entregas e o registro, o reenvio e a correção de entregas funcionam, com `400` e `404`. As quatro regras, R1 a R4, estão implementadas no `EntregaService` |
+| API e regras | As quatro entidades têm cadastro, listagem, busca, atualização e remoção. A entrega é atualizada pelo reenvio e pela correção. As quatro regras, R1 a R4, estão implementadas no `EntregaService` |
 
-**Ainda não funciona:** `PUT` e `DELETE` de `/turmas` e as rotas de `/alunos` e de `/atividades` além do `POST` e da listagem. Ficam para a próxima etapa, porque nenhuma regra depende delas.
+**Ainda não funciona:** paginação, ordenação e filtros nas listagens, e as estatísticas por turma.
 
 ## Documentação
 
