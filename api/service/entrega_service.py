@@ -3,10 +3,10 @@
 # REGRAS: R1 (só entrega o aluno que pertence à turma da atividade),
 #         R2 (até 1 dia depois do prazo a entrega é aceita com teto de 70% da
 #         nota máxima; depois disso é recusada) e
-#         R3 (uma entrega por aluno em cada atividade; pode reenviar enquanto
-#         não for corrigida, depois não) e
+#         R3 (uma entrega por aluno em cada atividade; pode reenviar ou remover
+#         enquanto não for corrigida, depois não) e
 #         R4 (a nota da correção não passa do teto da entrega).
-# ROTAS ATENDIDAS: POST /entregas, GET /entregas, GET /entregas/{id},
+# ROTAS ATENDIDAS: POST e GET /entregas, GET e DELETE /entregas/{id},
 #                  PUT /entregas/{id}/reenvio e PUT /entregas/{id}/correcao.
 # SITUAÇÃO: implementada.
 from datetime import datetime, timedelta
@@ -94,6 +94,13 @@ class EntregaService:
         entrega.nota = request.nota
         entrega.corrigida_em = datetime.now().replace(microsecond=0)
         return self.mapper.to_response(self.repository.save(entrega))
+
+    def remover(self, entrega_id: int, usuario: Usuario) -> None:
+        entrega = self._buscar_entrega(entrega_id)
+        exigir_o_proprio_aluno(usuario, entrega.aluno_id)
+        if entrega.corrigida_em is not None:
+            raise RegraDeNegocioException("R3: a entrega já foi corrigida e não pode ser removida")
+        self.repository.delete(entrega)
 
     def _buscar_entrega(self, entrega_id: int) -> Entrega:
         entrega = self.repository.find_by_id(entrega_id)
