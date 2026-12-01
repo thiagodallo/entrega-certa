@@ -1,6 +1,6 @@
 # CAMADA: Controller
-# RESPONSABILIDADE: transformar os erros da API em respostas 400 e 404, sempre
-#                   no formato ErroDTO.
+# RESPONSABILIDADE: transformar os erros da API em respostas 400, 401, 403 e
+#                   404, sempre no formato ErroDTO.
 # SITUAÇÃO: implementada.
 from datetime import datetime
 from http import HTTPStatus
@@ -13,6 +13,8 @@ from starlette.exceptions import HTTPException
 
 from api.dto.campo_erro_dto import CampoErroDTO
 from api.dto.erro_dto import ErroDTO
+from api.service.acesso_negado_exception import AcessoNegadoException
+from api.service.nao_autenticado_exception import NaoAutenticadoException
 from api.service.recurso_nao_encontrado_exception import RecursoNaoEncontradoException
 from api.service.regra_de_negocio_exception import RegraDeNegocioException
 
@@ -45,6 +47,7 @@ def responder(
     mensagem: str,
     request: Request,
     campos: list[CampoErroDTO] | None = None,
+    cabecalhos: dict[str, str] | None = None,
 ) -> JSONResponse:
     erro = ErroDTO(
         status=status.value,
@@ -54,7 +57,18 @@ def responder(
         timestamp=datetime.now().replace(microsecond=0),
         campos=campos or [],
     )
-    return JSONResponse(status_code=status.value, content=jsonable_encoder(erro))
+    return JSONResponse(
+        status_code=status.value, content=jsonable_encoder(erro), headers=cabecalhos
+    )
+
+
+def tratar_nao_autenticado(request: Request, erro: NaoAutenticadoException) -> JSONResponse:
+    cabecalhos = {"WWW-Authenticate": "Bearer"}
+    return responder(HTTPStatus.UNAUTHORIZED, erro.mensagem, request, cabecalhos=cabecalhos)
+
+
+def tratar_acesso_negado(request: Request, erro: AcessoNegadoException) -> JSONResponse:
+    return responder(HTTPStatus.FORBIDDEN, erro.mensagem, request)
 
 
 def tratar_nao_encontrado(request: Request, erro: RecursoNaoEncontradoException) -> JSONResponse:
@@ -89,6 +103,8 @@ def tratar_erro_http(request: Request, erro: HTTPException) -> JSONResponse:
 
 def registrar_tratadores_de_erro(app: FastAPI) -> None:
     app.add_exception_handler(RecursoNaoEncontradoException, tratar_nao_encontrado)
+    app.add_exception_handler(NaoAutenticadoException, tratar_nao_autenticado)
+    app.add_exception_handler(AcessoNegadoException, tratar_acesso_negado)
     app.add_exception_handler(RegraDeNegocioException, tratar_regra_de_negocio)
     app.add_exception_handler(RequestValidationError, tratar_validacao)
     app.add_exception_handler(HTTPException, tratar_erro_http)
