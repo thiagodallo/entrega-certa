@@ -22,4 +22,4 @@ class Atividade(Base):
     prazo: Mapped[date]
     nota_maxima: Mapped[Decimal] = mapped_column(Numeric(4, 2))
     turma_id: Mapped[int] = mapped_column(ForeignKey("turmas.id"))
-    turma: Mapped[Turma] = relationship()
+    turma: Mapped[Turma] = relationship(back_populates="atividades")

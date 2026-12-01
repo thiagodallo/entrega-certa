@@ -18,4 +18,4 @@ class Aluno(Base):
     nome: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(255))
     turma_id: Mapped[int] = mapped_column(ForeignKey("turmas.id"))
-    turma: Mapped[Turma] = relationship()
+    turma: Mapped[Turma] = relationship(back_populates="alunos")
