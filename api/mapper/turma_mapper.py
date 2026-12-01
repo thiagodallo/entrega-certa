@@ -13,6 +13,10 @@ class TurmaMapper:
             nome=request.nome, disciplina=request.disciplina, professor_id=professor_id
         )
 
+    def update_entity(self, turma: Turma, request: TurmaRequestDTO) -> None:
+        turma.nome = request.nome
+        turma.disciplina = request.disciplina
+
     def to_response(self, turma: Turma) -> TurmaResponseDTO:
         return TurmaResponseDTO(id=turma.id, nome=turma.nome, disciplina=turma.disciplina)
 

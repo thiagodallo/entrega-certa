@@ -21,6 +21,11 @@ class AlunoMapper:
     def to_entity(self, request: AlunoRequestDTO, turma: Turma) -> Aluno:
         return Aluno(nome=request.nome, email=request.email, turma=turma)
 
+    def update_entity(self, aluno: Aluno, request: AlunoRequestDTO, turma: Turma) -> None:
+        aluno.nome = request.nome
+        aluno.email = request.email
+        aluno.turma = turma
+
     def to_response(self, aluno: Aluno) -> AlunoResponseDTO:
         return AlunoResponseDTO(
             id=aluno.id,

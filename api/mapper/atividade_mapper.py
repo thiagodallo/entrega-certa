@@ -27,6 +27,15 @@ class AtividadeMapper:
             turma=turma,
         )
 
+    def update_entity(
+        self, atividade: Atividade, request: AtividadeRequestDTO, turma: Turma
+    ) -> None:
+        atividade.titulo = request.titulo
+        atividade.descricao = request.descricao
+        atividade.prazo = request.prazo
+        atividade.nota_maxima = request.nota_maxima
+        atividade.turma = turma
+
     def to_response(self, atividade: Atividade) -> AtividadeResponseDTO:
         return AtividadeResponseDTO(
             id=atividade.id,
