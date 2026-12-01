@@ -1,9 +1,8 @@
 # CAMADA: Controller
 # RESPONSABILIDADE: receber as requisições de /alunos, repassar ao AlunoService
 #                   e devolver o DTO com o status certo.
-# ROTAS ATENDIDAS: POST /alunos e GET /alunos.
-# SITUAÇÃO: implementada em parte. GET por id, PUT e DELETE de /alunos entram
-#           na próxima etapa.
+# ROTAS ATENDIDAS: POST e GET /alunos, GET, PUT e DELETE /alunos/{id}.
+# SITUAÇÃO: implementada.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -39,3 +38,50 @@ def criar(
 @router.get("", summary="Lista os alunos")
 def listar(service: Annotated[AlunoService, Depends()]) -> list[AlunoResponseDTO]:
     return service.listar()
+
+
+@router.get(
+    "/{id}",
+    summary="Busca um aluno pelo id",
+    responses={404: {"model": ErroDTO, "description": "Aluno não encontrado"}},
+)
+def buscar_por_id(id: int, service: Annotated[AlunoService, Depends()]) -> AlunoResponseDTO:
+    return service.buscar_por_id(id)
+
+
+@router.put(
+    "/{id}",
+    summary="Atualiza um aluno e o login dele",
+    responses={
+        400: {"model": ErroDTO, "description": "Campo inválido, e-mail em uso ou turma travada"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Aluno ou turma não encontrados"},
+    },
+)
+def atualizar(
+    id: int,
+    request: AlunoRequestDTO,
+    usuario: UsuarioLogado,
+    service: Annotated[AlunoService, Depends()],
+) -> AlunoResponseDTO:
+    return service.atualizar(id, request, usuario)
+
+
+@router.delete(
+    "/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove um aluno sem entregas, com o login dele",
+    responses={
+        400: {"model": ErroDTO, "description": "Aluno com entregas"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Aluno não encontrado"},
+    },
+)
+def remover(
+    id: int,
+    usuario: UsuarioLogado,
+    service: Annotated[AlunoService, Depends()],
+) -> None:
+    service.remover(id, usuario)

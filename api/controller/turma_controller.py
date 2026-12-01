@@ -1,8 +1,8 @@
 # CAMADA: Controller
 # RESPONSABILIDADE: receber as requisições de /turmas, repassar ao TurmaService
 #                   e devolver o DTO com o status certo.
-# ROTAS ATENDIDAS: POST /turmas, GET /turmas e GET /turmas/{id}.
-# SITUAÇÃO: implementada. PUT e DELETE entram na próxima etapa.
+# ROTAS ATENDIDAS: POST e GET /turmas, GET, PUT e DELETE /turmas/{id}.
+# SITUAÇÃO: implementada.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -46,3 +46,41 @@ def listar(service: Annotated[TurmaService, Depends()]) -> list[TurmaResponseDTO
 )
 def buscar_por_id(id: int, service: Annotated[TurmaService, Depends()]) -> TurmaResponseDTO:
     return service.buscar_por_id(id)
+
+
+@router.put(
+    "/{id}",
+    summary="Atualiza uma turma",
+    responses={
+        400: {"model": ErroDTO, "description": "Campo inválido"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Turma não encontrada"},
+    },
+)
+def atualizar(
+    id: int,
+    request: TurmaRequestDTO,
+    usuario: UsuarioLogado,
+    service: Annotated[TurmaService, Depends()],
+) -> TurmaResponseDTO:
+    return service.atualizar(id, request, usuario)
+
+
+@router.delete(
+    "/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma turma sem alunos e sem atividades",
+    responses={
+        400: {"model": ErroDTO, "description": "Turma com alunos ou atividades"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Turma não encontrada"},
+    },
+)
+def remover(
+    id: int,
+    usuario: UsuarioLogado,
+    service: Annotated[TurmaService, Depends()],
+) -> None:
+    service.remover(id, usuario)

@@ -1,9 +1,8 @@
 # CAMADA: Controller
 # RESPONSABILIDADE: receber as requisições de /atividades, repassar ao
 #                   AtividadeService e devolver o DTO com o status certo.
-# ROTAS ATENDIDAS: POST /atividades e GET /atividades.
-# SITUAÇÃO: implementada em parte. GET por id, PUT e DELETE de /atividades
-#           entram na próxima etapa.
+# ROTAS ATENDIDAS: POST e GET /atividades, GET, PUT e DELETE /atividades/{id}.
+# SITUAÇÃO: implementada.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -39,3 +38,52 @@ def criar(
 @router.get("", summary="Lista as atividades")
 def listar(service: Annotated[AtividadeService, Depends()]) -> list[AtividadeResponseDTO]:
     return service.listar()
+
+
+@router.get(
+    "/{id}",
+    summary="Busca uma atividade pelo id",
+    responses={404: {"model": ErroDTO, "description": "Atividade não encontrada"}},
+)
+def buscar_por_id(
+    id: int, service: Annotated[AtividadeService, Depends()]
+) -> AtividadeResponseDTO:
+    return service.buscar_por_id(id)
+
+
+@router.put(
+    "/{id}",
+    summary="Atualiza uma atividade",
+    responses={
+        400: {"model": ErroDTO, "description": "Campo inválido ou atividade com entregas"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Atividade ou turma não encontradas"},
+    },
+)
+def atualizar(
+    id: int,
+    request: AtividadeRequestDTO,
+    usuario: UsuarioLogado,
+    service: Annotated[AtividadeService, Depends()],
+) -> AtividadeResponseDTO:
+    return service.atualizar(id, request, usuario)
+
+
+@router.delete(
+    "/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma atividade sem entregas",
+    responses={
+        400: {"model": ErroDTO, "description": "Atividade com entregas"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o professor da turma"},
+        404: {"model": ErroDTO, "description": "Atividade não encontrada"},
+    },
+)
+def remover(
+    id: int,
+    usuario: UsuarioLogado,
+    service: Annotated[AtividadeService, Depends()],
+) -> None:
+    service.remover(id, usuario)

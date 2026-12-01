@@ -2,7 +2,7 @@
 # RESPONSABILIDADE: receber as requisições de /entregas, repassar ao
 #                   EntregaService e devolver o DTO com o status certo. Nenhuma
 #                   regra é decidida aqui.
-# ROTAS ATENDIDAS: POST /entregas, GET /entregas, GET /entregas/{id},
+# ROTAS ATENDIDAS: POST e GET /entregas, GET e DELETE /entregas/{id},
 #                  PUT /entregas/{id}/reenvio e PUT /entregas/{id}/correcao.
 # SITUAÇÃO: implementada.
 from typing import Annotated
@@ -89,3 +89,22 @@ def corrigir(
     service: Annotated[EntregaService, Depends()],
 ) -> EntregaResponseDTO:
     return service.corrigir(id, request, usuario)
+
+
+@router.delete(
+    "/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma entrega ainda não corrigida (R3)",
+    responses={
+        400: {"model": ErroDTO, "description": "Regra R3 violada"},
+        401: {"model": ErroDTO, "description": "Sem token válido"},
+        403: {"model": ErroDTO, "description": "Não é o próprio aluno"},
+        404: {"model": ErroDTO, "description": "Entrega não encontrada"},
+    },
+)
+def remover(
+    id: int,
+    usuario: UsuarioLogado,
+    service: Annotated[EntregaService, Depends()],
+) -> None:
+    service.remover(id, usuario)
