@@ -68,8 +68,9 @@ As que nascem das regras de negócio do README.
 | `POST` | `/entregas` | Registra a entrega de um aluno, calcula se está atrasada e qual é o teto da nota | R1, R2 e R3 | `201` | `400`, `404` |
 | `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega ainda não corrigida e recalcula atraso e teto | R2 e R3 | `200` | `400`, `404` |
 | `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega | R4 | `200` | `400`, `404` |
+| `GET` | `/turmas/{id}/estatisticas` | Mostra a situação das entregas da turma, por atividade e no geral, e os alunos em risco | R2 | `200` | `400`, `404` |
 
-As três funcionam. Todas recebem e devolvem os DTOs da tabela abaixo.
+As quatro funcionam. A estatística está explicada no [README](../README.md#estatísticas-da-turma). As outras três recebem e devolvem os DTOs da tabela abaixo.
 
 ## DTOs
 

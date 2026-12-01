@@ -48,6 +48,8 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 
 **Carta-desafio C4, Guardião.** A API tem login com JWT, senhas com BCrypt e exige token em toda escrita. O professor só altera as próprias turmas e o aluno só entrega em nome dele. Detalhes em [docs/plano-da-carta.md](docs/plano-da-carta.md).
 
+**Aplicação prática: Visualização de Dados.** `GET /turmas/{id}/estatisticas` mostra ao professor quem já perdeu prazo e como cada atividade está indo, a partir das regras de prazo e nota do sistema.
+
 **Fora do escopo:** envio de arquivos (a entrega é um link), aluno em mais de uma turma, notificações e cálculo de média final.
 
 ## Tecnologias
@@ -172,6 +174,37 @@ Os filtros de texto procuram um trecho, sem diferenciar maiúsculas. Exemplo: `G
 }
 ```
 
+### Estatísticas da turma
+
+`GET /turmas/{id}/estatisticas` responde `200`, ou `404` se a turma não existe. Cada aluno deve uma entrega por atividade, então `esperadas` é alunos vezes atividades, e se divide em quatro:
+
+| Campo | O que conta |
+|---|---|
+| `noPrazo` | Entregues até o dia do prazo |
+| `atrasadas` | Entregues no dia seguinte, com teto de 70% (R2) |
+| `pendentes` | Não entregues, mas a R2 ainda aceita |
+| `perdidas` | Não entregues, e a R2 já recusa |
+
+`aproveitamentoMedio` é a média de nota dividida pela nota máxima, em %, só das corrigidas. Fica `null` se não há nenhuma. `alunosEmRisco` lista quem perdeu pelo menos uma entrega, do pior para o melhor. Exemplo:
+
+```json
+{
+  "turma": { "id": 1, "nome": "3ª fase noturno", "disciplina": "Backend" },
+  "totalAlunos": 2,
+  "totalAtividades": 1,
+  "entregas": { "esperadas": 2, "noPrazo": 1, "atrasadas": 0, "pendentes": 0, "perdidas": 1, "aguardandoCorrecao": 0, "aproveitamentoMedio": 85.0 },
+  "atividades": [
+    {
+      "id": 1,
+      "titulo": "API REST de tarefas",
+      "prazo": "2026-11-20",
+      "entregas": { "esperadas": 2, "noPrazo": 1, "atrasadas": 0, "pendentes": 0, "perdidas": 1, "aguardandoCorrecao": 0, "aproveitamentoMedio": 85.0 }
+    }
+  ],
+  "alunosEmRisco": [{ "aluno": { "id": 2, "nome": "Bia Lima" }, "entregasPerdidas": 1 }]
+}
+```
+
 ### Atualizar e remover
 
 Todas exigem token e respondem `400`, `401`, `403` ou `404` em caso de erro.
@@ -223,9 +256,6 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 | Desenho | Pronto: problema e regras neste README; modelo de domínio e contrato da API em `docs/`, iguais ao código |
 | Estrutura | As 4 entidades têm todas as camadas |
 | API e regras | As quatro entidades têm cadastro, listagem, busca, atualização e remoção. A entrega é atualizada pelo reenvio e pela correção. As quatro regras, R1 a R4, estão implementadas no `EntregaService` |
-
-**Ainda não funciona:** as estatísticas por turma.
-
 ## Documentação
 
 | Documento | O que tem |
