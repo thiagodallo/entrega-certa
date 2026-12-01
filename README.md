@@ -46,7 +46,9 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 | R3 | Cada aluno tem uma única entrega por atividade. Pode reenviar enquanto ela não for corrigida; depois de corrigida, não | `EntregaService` | `POST /entregas`, `PUT /entregas/{id}/reenvio` |
 | R4 | A nota da correção não pode passar do teto da entrega: a nota máxima da atividade, ou 70% dela quando a entrega foi atrasada | `EntregaService` | `PUT /entregas/{id}/correcao` |
 
-**Fora do escopo:** login e perfis de acesso, envio de arquivos (a entrega é um link), aluno em mais de uma turma, notificações e cálculo de média final.
+**Carta-desafio C4, Guardião.** A API tem login com JWT, senhas com BCrypt e exige token em toda escrita. O professor só altera as próprias turmas e o aluno só entrega em nome dele. Detalhes em [docs/plano-da-carta.md](docs/plano-da-carta.md).
+
+**Fora do escopo:** envio de arquivos (a entrega é um link), aluno em mais de uma turma, notificações e cálculo de média final.
 
 ## Tecnologias
 
@@ -58,6 +60,8 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 | Banco de dados | PostgreSQL 16, em Docker |
 | Migrations | Alembic |
 | Documentação da API | Swagger UI, gerado pelo FastAPI |
+| Autenticação | JWT com `pyjwt` e hash de senha com `bcrypt` |
+| Configuração | `.env` lido com `python-dotenv` |
 | Dependências | uv |
 
 ### Python no lugar de Java
@@ -117,6 +121,16 @@ Atributos, tipos e o diagrama das tabelas estão em [docs/modelo-de-dominio.md](
 | `GET` | `/entregas/{id}` | Busca uma entrega | `200` | `404` |
 | `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega não corrigida, aplicando R2 e R3 | `200` | `400`, `404` |
 | `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega, aplicando R4 | `200` | `400`, `404` |
+
+### Autenticação
+
+| Verbo | Caminho | O que faz | Sucesso | Erros |
+|---|---|---|---|---|
+| `POST` | `/auth/cadastro` | Cadastra um professor, com o `CODIGO_DE_CONVITE` do `.env` | `201` | `400`, `403` |
+| `POST` | `/auth/login` | Devolve um token válido por 30 minutos | `200` | `400`, `401` |
+| `POST` | `/alunos/{id}/acesso` | O professor da turma cria o login do aluno | `201` | `400`, `401`, `403`, `404` |
+
+Todo `POST`, `PUT` e `DELETE`, menos o cadastro e o login, exige o cabeçalho `Authorization: Bearer <token>`. Sem token válido a resposta é `401`, e sem permissão é `403`. Para manter os logins entre reinícios da API, defina a variável de ambiente `JWT_SEGREDO`, com 32 caracteres ou mais.
 
 ### Erros
 
@@ -190,4 +204,5 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 |---|---|
 | [Modelo de domínio](docs/modelo-de-dominio.md) | Entidades, relacionamentos, diagrama das tabelas, migrations |
 | [Contrato da API](docs/contrato-da-api.md) | Todas as rotas, os DTOs, exemplos de JSON e erros |
+| [Plano da carta](docs/plano-da-carta.md) | A carta C4: entidades, rotas, dependências e riscos |
 | [Autoavaliação](docs/autoavaliacao.md) | Os critérios da revisão do código, marcados pelo grupo |
