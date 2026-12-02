@@ -37,6 +37,19 @@ services:
       # Tenta cinco vezes antes de marcar o serviço como unhealthy.
       retries: 5
 
+  api:
+    build: .
+    container_name: entrega-certa-api
+    environment:
+      DATABASE_URL: postgresql+pg8000://entrega_certa:entrega_certa@postgres:5432/entrega_certa
+      CODIGO_DE_CONVITE: professor-local
+      JWT_SEGREDO: ${JWT_SEGREDO:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 # Declara os volumes nomeados usados pelos serviços.
 volumes:
   # Mantém os dados do PostgreSQL entre reinicializações.
