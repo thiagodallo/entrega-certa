@@ -25,6 +25,17 @@ O contrato é o que o cliente da API enxerga: rotas, JSON e status.
 | `POST` | `/auth/login` | Devolve um token válido por 30 minutos | `LoginRequestDTO` | `LoginResponseDTO` | `200` | `400`, `401` | sim |
 | `POST` | `/alunos/{id}/acesso` | O professor da turma cria o login do aluno | `AcessoRequestDTO` | `UsuarioResponseDTO` | `201` | `400`, `401`, `403`, `404` | sim |
 
+### Usuários
+
+Todas exigem login. Criar conta é com `POST /auth/cadastro` e `POST /alunos/{id}/acesso`.
+
+| Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
+|---|---|---|---|---|---|---|---|
+| `GET` | `/usuarios` | Lista as contas. Só professor | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `UsuarioResponseDTO` | `200` | `400`, `401`, `403` | sim |
+| `GET` | `/usuarios/{id}` | Busca uma conta. Professor vê todas; aluno, só a dele | Nenhuma | `UsuarioResponseDTO` | `200` | `401`, `403`, `404` | sim |
+| `PUT` | `/usuarios/{id}` | O dono muda a conta, com a senha atual. Aluno só muda a senha | `UsuarioUpdateRequestDTO` | `UsuarioResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
+| `DELETE` | `/usuarios/{id}` | Remove a conta, pelo dono ou, se for de aluno, pelo professor da turma. Professor com turmas não sai | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
+
 ### Turmas
 
 A API simples do projeto.
@@ -102,6 +113,7 @@ O que entra não é igual ao que sai: o cliente não envia `id` nem campos que a
 | `LoginRequestDTO` | entrada | `email`, `senha` | Os dois obrigatórios |
 | `LoginResponseDTO` | saída | `token`, `tipo` (sempre `Bearer`), `expiraEm` | Nenhuma |
 | `AcessoRequestDTO` | entrada | `senha` | De 8 caracteres a 72 bytes |
+| `UsuarioUpdateRequestDTO` | entrada | `nome`, `email`, `senhaAtual`, `senhaNova` | `nome`, `email` e `senhaAtual` obrigatórios; `senhaNova` opcional, de 8 caracteres a 72 bytes |
 | `UsuarioResponseDTO` | saída | `id`, `nome`, `email`, `papel`, `alunoId` | Nenhuma. A senha nunca sai |
 | `...FiltroDTO` | entrada, na query das listagens | `page`, `size`, `sort` e os filtros de cada listagem | `page` de 0 em diante; `size` de 1 a 100; `sort` só com os campos permitidos |
 | `PaginaResponseDTO` | saída das listagens | `content`, `page`, `size`, `totalElements`, `totalPages` | Nenhuma |

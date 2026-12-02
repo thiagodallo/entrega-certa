@@ -95,7 +95,7 @@ A API é organizada em camadas. Uma requisição entra pelo Controller, passa pe
 | Aluno | `V2__criar_alunos.py`, pronta | `Aluno`, pronta | `AlunoRepository`, pronta | `AlunoRequestDTO`, `AlunoResponseDTO`, prontos | `AlunoMapper`, implementada | `AlunoService`, implementada | `aluno_controller`, implementada |
 | Atividade | `V3__criar_atividades.py`, pronta | `Atividade`, pronta | `AtividadeRepository`, pronta | `AtividadeRequestDTO`, `AtividadeResponseDTO`, prontos | `AtividadeMapper`, implementada | `AtividadeService`, implementada | `atividade_controller`, implementada |
 | Entrega | `V4__criar_entregas.py`, pronta | `Entrega`, pronta | `EntregaRepository`, pronta | `EntregaRequestDTO`, `EntregaReenvioRequestDTO`, `EntregaCorrecaoRequestDTO`, `EntregaResponseDTO`, `AtividadeResumoResponseDTO`, `AlunoResumoResponseDTO`, prontos | `EntregaMapper`, implementada | `EntregaService`, implementada (R1 a R4) | `entrega_controller`, implementada |
-| Usuario | `V5__criar_usuarios.py`, pronta | `Usuario`, pronta | `UsuarioRepository`, pronta | `CadastroRequestDTO`, `LoginRequestDTO`, `LoginResponseDTO`, `AcessoRequestDTO`, `UsuarioResponseDTO`, prontos | Nenhum, o Service monta o DTO | `AutenticacaoService`, implementada | `autenticacao_controller`, implementada |
+| Usuario | `V5__criar_usuarios.py`, pronta | `Usuario`, pronta | `UsuarioRepository`, pronta | `CadastroRequestDTO`, `LoginRequestDTO`, `LoginResponseDTO`, `AcessoRequestDTO`, `UsuarioUpdateRequestDTO`, `UsuarioFiltroDTO`, `UsuarioResponseDTO`, prontos | `UsuarioMapper`, implementada | `AutenticacaoService` e `UsuarioService`, implementadas | `autenticacao_controller` e `usuario_controller`, implementadas |
 
 Fora das entidades ficam a conexão com o banco, as migrations na subida, o Swagger e o formato único de erro, em `api/config` e `api/controller/api_exception_handler.py`. As exceções de `404` de cada entidade (`TurmaNaoEncontradaException` e as outras três) moram em `api/service`, junto com `permissoes.py`, que decide o `403`. O token e o hash de senha ficam em `api/seguranca`. As estatísticas não são entidade: `EstatisticasService` lê turmas e entregas e monta `EstatisticasResponseDTO`, servido por `estatisticas_controller`.
 
@@ -113,7 +113,7 @@ Atributos, tipos e o diagrama das tabelas estão em [docs/modelo-de-dominio.md](
 
 ## Rotas
 
-Toda escrita, menos o cadastro de professor e o login, exige `Authorization: Bearer <token>`. A única leitura fechada é a de estatísticas. Sem token válido a resposta é `401`; com token, mas sem permissão, `403`.
+Toda escrita, menos o cadastro de professor e o login, exige `Authorization: Bearer <token>`. Entre as leituras, só as de `/usuarios` e as estatísticas exigem login. Sem token válido a resposta é `401`; com token, mas sem permissão, `403`.
 
 | Verbo | Caminho | O que faz | Quem pode | Sucesso | Erros |
 |---|---|---|---|---|---|
@@ -142,6 +142,12 @@ Toda escrita, menos o cadastro de professor e o login, exige `Authorization: Bea
 | `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega não corrigida, aplicando R2 e R3 | O próprio aluno | `200` | `400`, `401`, `403`, `404` |
 | `PUT` | `/entregas/{id}/correcao` | Lança a nota, aplicando R4 | Professor da turma | `200` | `400`, `401`, `403`, `404` |
 | `DELETE` | `/entregas/{id}` | Remove uma entrega ainda não corrigida (R3) | O próprio aluno | `204` | `400`, `401`, `403`, `404` |
+| `GET` | `/usuarios` | Lista as contas de login | Professor | `200` | `400`, `401`, `403` |
+| `GET` | `/usuarios/{id}` | Busca uma conta | Professor, ou o próprio aluno | `200` | `401`, `403`, `404` |
+| `PUT` | `/usuarios/{id}` | Muda nome, e-mail e senha, confirmando a senha atual | O dono da conta | `200` | `400`, `401`, `403`, `404` |
+| `DELETE` | `/usuarios/{id}` | Remove uma conta de login | O dono, ou o professor da turma se for de aluno | `204` | `400`, `401`, `403`, `404` |
+
+As contas nascem em `POST /auth/cadastro` (professor) e `POST /alunos/{id}/acesso` (aluno), que fazem o papel do `POST` do CRUD de usuários.
 
 Quando a atualização ou a remoção é recusada:
 
@@ -153,6 +159,8 @@ Quando a atualização ou a remoção é recusada:
 | `PUT /atividades/{id}` | A atividade tem entregas e o pedido muda prazo, nota máxima ou turma |
 | `DELETE /atividades/{id}` | A atividade tem entregas |
 | `DELETE /entregas/{id}` | A entrega já foi corrigida (R3) |
+| `PUT /usuarios/{id}` | A senha atual não confere, o e-mail já é de outra conta, ou um aluno tenta mudar o nome ou o e-mail (isso é com o professor, em `PUT /alunos/{id}`) |
+| `DELETE /usuarios/{id}` | O professor ainda tem turmas |
 
 ### Exemplos
 
@@ -230,6 +238,20 @@ Um roteiro do começo ao fim, na ordem em que as rotas fazem sentido. Os ids e d
 
 **`DELETE /atividades/1`**, **`DELETE /alunos/1`** e **`DELETE /turmas/1`**: `204`, sem corpo, quando nada depende do registro. Senão, `400`, com o motivo na `mensagem`.
 
+**`GET /usuarios?papel=ALUNO`**, com o token da professora: `200`, uma página de `UsuarioResponseDTO`. Com o token de um aluno, `403`.
+
+**`GET /usuarios/2`**, com o token da Ana: `200`, a conta dela. A senha nunca sai.
+
+**`PUT /usuarios/1`**, com o token da professora:
+
+```json
+{ "nome": "Carla Lima", "email": "carla@email.com", "senhaAtual": "senha-da-carla", "senhaNova": "senha-nova-da-carla" }
+```
+
+`200`, com a conta atualizada. `senhaNova` é opcional.
+
+**`DELETE /usuarios/2`**, com o token da professora: `204`. A Ana perde o login, mas o cadastro de aluno continua.
+
 As listagens e as estatísticas têm exemplo nas seções abaixo.
 
 ### Erros
@@ -251,7 +273,7 @@ Um campo inválido também devolve `400`, com a lista `campos` dizendo qual camp
 
 ### Listagens: página, ordem e filtros
 
-Os quatro `GET` de listagem aceitam `page` (a partir de 0), `size` (1 a 100, padrão 20) e `sort` (`campo,asc` ou `campo,desc`, padrão `id,asc`). Os filtros são opcionais e se combinam. Parâmetro inválido devolve `400`.
+Os cinco `GET` de listagem aceitam `page` (a partir de 0), `size` (1 a 100, padrão 20) e `sort` (`campo,asc` ou `campo,desc`, padrão `id,asc`). Os filtros são opcionais e se combinam. Parâmetro inválido devolve `400`.
 
 | Listagem | Ordena por | Filtros |
 |---|---|---|
@@ -259,6 +281,7 @@ Os quatro `GET` de listagem aceitam `page` (a partir de 0), `size` (1 a 100, pad
 | `/alunos` | `id`, `nome`, `email` | `nome`, `email`, `turmaId` |
 | `/atividades` | `id`, `titulo`, `prazo`, `notaMaxima` | `titulo`, `turmaId`, `prazoDe`, `prazoAte` |
 | `/entregas` | `id`, `entregueEm`, `nota` | `atividadeId`, `alunoId`, `turmaId`, `atrasada`, `corrigida` |
+| `/usuarios` | `id`, `nome`, `email` | `nome`, `email`, `papel` |
 
 Os filtros de texto procuram um trecho, sem diferenciar maiúsculas. Exemplo: `GET /turmas?disciplina=back&sort=nome,asc&page=0&size=10` responde `200`:
 
@@ -337,8 +360,8 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 |---|---|
 | Desenho | Pronto: problema e regras neste README; modelo de domínio e contrato da API em `docs/`, iguais ao código |
 | Estrutura | As 5 entidades têm todas as camadas |
-| API e regras | Turma, aluno e atividade têm cadastro, listagem, busca, atualização e remoção. A entrega tem cadastro, listagem, busca, reenvio, correção e remoção. R1 a R4 estão no `EntregaService` |
-| Listagens | Página, ordem e filtros nas quatro listagens |
+| API e regras | Turma, aluno, atividade e usuário têm cadastro, listagem, busca, atualização e remoção. A entrega tem cadastro, listagem, busca, reenvio, correção e remoção. R1 a R4 estão no `EntregaService` |
+| Listagens | Página, ordem e filtros nas cinco listagens |
 | Carta C4 | Login com JWT, senhas com BCrypt, `401` sem token e `403` sem permissão |
 | Aplicação prática | Estatísticas da turma, só para o professor dela |
 
@@ -346,7 +369,7 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 
 - O token vale 30 minutos e não pode ser revogado antes disso. "Sair" só apaga o token do lado do cliente.
 - Sem `JWT_SEGREDO` definido, a API sorteia uma chave a cada subida, e todo login cai no reinício.
-- Não há troca nem recuperação de senha, nem rota para listar ou editar usuários.
+- A senha muda em `PUT /usuarios/{id}`, mas não há recuperação de senha esquecida.
 - O login não tem limite de tentativas.
 - As leituras, menos as estatísticas, são públicas, inclusive o e-mail dos alunos. Em produção, deveriam exigir login por causa da LGPD.
 - Cada aluno pertence a uma única turma.
