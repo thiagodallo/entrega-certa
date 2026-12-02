@@ -97,12 +97,18 @@ O que entra não é igual ao que sai: o cliente não envia `id` nem campos que a
 | `EntregaCorrecaoRequestDTO` | entrada | `nota` | Obrigatória, zero ou mais, com no máximo duas casas |
 | `EntregaResponseDTO` | saída | `id`, `atividade`, `aluno`, `link`, `entregueEm`, `atrasada`, `notaTeto`, `nota`, `corrigidaEm` | Nenhuma |
 | `AtividadeResumoResponseDTO` | saída, dentro de `EntregaResponseDTO` | `id`, `titulo`, `prazo`, `notaMaxima` | Nenhuma |
-| `AlunoResumoResponseDTO` | saída, dentro de `EntregaResponseDTO` | `id`, `nome` | Nenhuma |
+| `AlunoResumoResponseDTO` | saída, dentro de `EntregaResponseDTO` e de `AlunoEmRiscoDTO` | `id`, `nome` | Nenhuma |
 | `CadastroRequestDTO` | entrada | `nome`, `email`, `senha`, `codigoConvite` | Todos obrigatórios; `email` em formato de e-mail; `senha` de 8 caracteres a 72 bytes |
 | `LoginRequestDTO` | entrada | `email`, `senha` | Os dois obrigatórios |
 | `LoginResponseDTO` | saída | `token`, `tipo` (sempre `Bearer`), `expiraEm` | Nenhuma |
 | `AcessoRequestDTO` | entrada | `senha` | De 8 caracteres a 72 bytes |
 | `UsuarioResponseDTO` | saída | `id`, `nome`, `email`, `papel`, `alunoId` | Nenhuma. A senha nunca sai |
+| `...FiltroDTO` | entrada, na query das listagens | `page`, `size`, `sort` e os filtros de cada listagem | `page` de 0 em diante; `size` de 1 a 100; `sort` só com os campos permitidos |
+| `PaginaResponseDTO` | saída das listagens | `content`, `page`, `size`, `totalElements`, `totalPages` | Nenhuma |
+| `EstatisticasResponseDTO` | saída | `turma`, `totalAlunos`, `totalAtividades`, `entregas`, `atividades`, `alunosEmRisco` | Nenhuma |
+| `SituacaoEntregasDTO` | saída, dentro das estatísticas | `esperadas`, `noPrazo`, `atrasadas`, `pendentes`, `perdidas`, `aguardandoCorrecao`, `aproveitamentoMedio` | Nenhuma |
+| `EstatisticasAtividadeDTO` | saída, dentro das estatísticas | `id`, `titulo`, `prazo`, `entregas` | Nenhuma |
+| `AlunoEmRiscoDTO` | saída, dentro das estatísticas | `aluno`, `entregasPerdidas` | Nenhuma |
 
 Como a R2 conta o atraso: vale o dia de `entregueEm`, no relógio do servidor. Entrega até o dia do prazo está em dia; no dia seguinte, até 23h59, entra como atrasada; do segundo dia em diante é recusada. O reenvio refaz essa conta com a data do reenvio.
 
