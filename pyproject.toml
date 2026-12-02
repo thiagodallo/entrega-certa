@@ -1,7 +1,7 @@
 [project]
 name = "entrega-certa"
 version = "0.1.0"
-description = "API para controlar entregas de atividades com prazo. Projeto Final de Backend (SATC), Etapa 1."
+description = "API para controlar entregas de atividades com prazo. Projeto Final de Backend (SATC)."
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.0",

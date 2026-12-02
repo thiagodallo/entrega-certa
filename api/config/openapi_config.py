@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 INFORMACOES_DA_API = {
     "title": "Projeto Final - Entrega Certa",
-    "version": "Etapa 1",
+    "version": "1.0",
     "description": (
         "API REST do Projeto Final da disciplina de Backend (SATC). "
         "Controla as entregas de atividades com prazo de uma turma. "
