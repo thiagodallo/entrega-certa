@@ -51,6 +51,8 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 
 **Aplicação prática: Visualização de Dados.** `GET /turmas/{id}/estatisticas` mostra ao professor quem já perdeu prazo e como cada atividade está indo, a partir das regras de prazo e nota do sistema.
 
+**Extra: carta C5, Arca.** A API tem `Dockerfile`, e o `docker-compose.yml` sobe a API e o banco juntos. Um `docker compose up` deixa tudo no ar, com as migrations aplicadas, sem nenhum passo a mais.
+
 **Fora do escopo:** envio de arquivos (a entrega é um link), aluno em mais de uma turma, notificações e cálculo de média final.
 
 ## Tecnologias
@@ -60,7 +62,8 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 | Linguagem | Python 3.12 ou mais novo |
 | Framework | FastAPI, com Pydantic para os DTOs e a validação |
 | Acesso ao banco | SQLAlchemy 2.0, com o driver pg8000 |
-| Banco de dados | PostgreSQL 16, em Docker |
+| Banco de dados | PostgreSQL 16 |
+| Contêineres | Docker e Docker Compose: imagem da API e do banco |
 | Migrations | Alembic |
 | Documentação da API | Swagger UI, gerado pelo FastAPI |
 | Autenticação | JWT com `pyjwt` e hash de senha com `bcrypt` |
@@ -73,7 +76,7 @@ O template e os critérios da disciplina foram escritos para Java + Spring Boot.
 
 | Critério | No template (Java) | Neste projeto (Python) |
 |---|---|---|
-| P1 Sobe pelo README | `./mvnw spring-boot:run` | `uv run python -m uvicorn api.main:app --port 8000` |
+| P1 Sobe pelo README | `./mvnw spring-boot:run` | `docker compose up -d --build`, ou `uv run python -m uvicorn api.main:app --port 8000` para desenvolver |
 | P2 Camadas | Pacotes em `src/main/java/api/` | Pastas em [`api/`](api): `controller`, `service`, `mapper`, `repository`, `model`, `dto`, `config` |
 | P3 Banco e entidades | Flyway, `@Entity` e `ddl-auto=validate` | Alembic em [`db/migration`](db/migration), classes do SQLAlchemy em `api/model` e a conferência de [`api/config/migracoes.py`](api/config/migracoes.py), que impede a API de subir se a entidade não bater com a tabela |
 | P4 DTOs | `record` com Bean Validation | Modelos do Pydantic em `api/dto` |
@@ -330,14 +333,23 @@ O contrato completo, com todas as rotas e os DTOs, está em [docs/contrato-da-ap
 
 ## Como executar
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/), Docker Desktop aberto e Git. O uv baixa o Python e as dependências sozinho.
+Pré-requisitos: Docker Desktop aberto e Git.
 
 ```bash
 git clone https://github.com/thiagodallo/entrega-certa.git
 cd entrega-certa
+docker compose up -d --build
+```
 
-docker compose up -d                                # sobe o PostgreSQL na porta 5437
-uv run python -m uvicorn api.main:app --port 8000   # aplica as migrations e sobe a API
+O Compose constrói a imagem da API, sobe o PostgreSQL, espera o banco ficar pronto e só então liga a API, que aplica as migrations sozinha. Para ver o log da API: `docker compose logs -f api`.
+
+Para os logins sobreviverem a um reinício, defina `JWT_SEGREDO` antes de subir, com 32 caracteres ou mais. Sem ele, a API sorteia uma chave a cada subida.
+
+**Para desenvolver sem reconstruir a imagem**, com o [uv](https://docs.astral.sh/uv/) instalado:
+
+```bash
+docker compose up -d postgres                       # só o banco, na porta 5437
+uv run python -m uvicorn api.main:app --port 8000   # a API, lendo o .env
 ```
 
 Com a API no ar:
@@ -352,7 +364,7 @@ O painel é uma página estática da pasta [`web/`](web), servida pela própria 
 
 Para testar as rotas, use o Swagger UI ou o **Postman**. No Postman, importe todas as rotas de uma vez: **Import** → **Link** → `http://localhost:8000/v3/api-docs`.
 
-Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banco e rodar as migrations do zero: `docker compose down -v` e suba de novo.
+Para parar: `docker compose stop` (ou `Ctrl+C`, se a API estiver rodando pelo uv). Para apagar o banco e rodar as migrations do zero: `docker compose down -v` e suba de novo.
 
 ## Situação do projeto
 
@@ -364,6 +376,7 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 | Listagens | Página, ordem e filtros nas cinco listagens |
 | Carta C4 | Login com JWT, senhas com BCrypt, `401` sem token e `403` sem permissão |
 | Aplicação prática | Estatísticas da turma, só para o professor dela |
+| Extra, carta C5 | `Dockerfile` da API e `docker compose up` subindo API e banco |
 
 ## Limitações
 
