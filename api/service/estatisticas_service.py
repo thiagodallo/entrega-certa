@@ -4,6 +4,7 @@
 # REGRAS: cada aluno deve uma entrega por atividade. Quem não entregou está pendente
 #         enquanto a R2 ainda aceita entrega, e perdeu depois disso. O aproveitamento
 #         compara a nota com a nota máxima, para juntar atividades de pesos diferentes.
+#         Só o professor da turma vê as estatísticas dela.
 # ROTAS ATENDIDAS: GET /turmas/{id}/estatisticas.
 # SITUAÇÃO: implementada.
 from collections import Counter
@@ -24,9 +25,11 @@ from api.mapper.turma_mapper import TurmaMapper
 from api.model.aluno import Aluno
 from api.model.atividade import Atividade
 from api.model.entrega import Entrega
+from api.model.usuario import Usuario
 from api.repository.entrega_repository import EntregaRepository
 from api.repository.turma_repository import TurmaRepository
 from api.service.entrega_service import TOLERANCIA_DE_ATRASO
+from api.service.permissoes import exigir_professor_da_turma
 from api.service.turma_nao_encontrada_exception import TurmaNaoEncontradaException
 
 
@@ -41,10 +44,11 @@ class EstatisticasService:
         self.entrega_repository = entrega_repository
         self.turma_mapper = turma_mapper
 
-    def calcular(self, turma_id: int) -> EstatisticasResponseDTO:
+    def calcular(self, turma_id: int, usuario: Usuario) -> EstatisticasResponseDTO:
         turma = self.turma_repository.find_by_id(turma_id)
         if turma is None:
             raise TurmaNaoEncontradaException(turma_id)
+        exigir_professor_da_turma(usuario, turma)
         hoje = datetime.now().date()
         alunos = sorted(turma.alunos, key=lambda aluno: aluno.id)
         atividades = sorted(turma.atividades, key=lambda item: (item.prazo, item.id))

@@ -1,7 +1,9 @@
 # CAMADA: Segurança
-# RESPONSABILIDADE: exigir token válido em toda escrita, antes do Controller. Nega
-#                   por padrão: rota de escrita nova já nasce protegida.
+# RESPONSABILIDADE: exigir token válido em toda escrita e nas leituras restritas,
+#                   antes do Controller. Nega por padrão: rota de escrita nova já
+#                   nasce protegida.
 # SITUAÇÃO: implementada.
+import re
 from http import HTTPStatus
 from typing import Annotated
 
@@ -17,6 +19,7 @@ from api.service.nao_autenticado_exception import NaoAutenticadoException
 
 METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 ESCRITAS_PUBLICAS = {"/auth/cadastro", "/auth/login"}
+LEITURAS_PROTEGIDAS = re.compile(r"^/turmas/[^/]+/estatisticas/?$")
 MENSAGEM_SEM_TOKEN = "Token ausente, inválido ou expirado. Faça login."
 
 esquema_bearer = HTTPBearer(auto_error=False)
@@ -25,7 +28,7 @@ esquema_bearer = HTTPBearer(auto_error=False)
 def proteger_escritas(app: FastAPI) -> None:
     @app.middleware("http")
     async def exigir_token(request: Request, chamar_rota) -> Response:
-        if request.method in METODOS_DE_LEITURA or request.url.path in ESCRITAS_PUBLICAS:
+        if _dispensa_token(request):
             return await chamar_rota(request)
         tipo, _, token = request.headers.get("Authorization", "").partition(" ")
         usuario_id = ler_usuario_id(token) if tipo.lower() == "bearer" else None
@@ -38,6 +41,13 @@ def proteger_escritas(app: FastAPI) -> None:
             )
         request.state.usuario_id = usuario_id
         return await chamar_rota(request)
+
+
+def _dispensa_token(request: Request) -> bool:
+    caminho = request.url.path
+    if request.method in METODOS_DE_LEITURA:
+        return not LEITURAS_PROTEGIDAS.match(caminho)
+    return caminho in ESCRITAS_PUBLICAS
 
 
 def obter_usuario_logado(
