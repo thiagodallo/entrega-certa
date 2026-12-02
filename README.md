@@ -2,7 +2,7 @@
 
 API para o professor controlar as entregas de atividades de uma turma: quem entregou, quando entregou, se foi no prazo e qual nota cada entrega pode receber.
 
-Projeto Final da disciplina de Backend (Engenharia de Software, SATC). **Etapa 1: arquitetura do backend.**
+Projeto Final da disciplina de Backend (Engenharia de Software, SATC). **Entrega final (N3).**
 
 ## Índice
 
@@ -14,6 +14,7 @@ Projeto Final da disciplina de Backend (Engenharia de Software, SATC). **Etapa 1
 - [Rotas](#rotas)
 - [Como executar](#como-executar)
 - [Situação do projeto](#situação-do-projeto)
+- [Limitações](#limitações)
 - [Documentação](#documentação)
 
 ## Integrantes
@@ -34,7 +35,7 @@ Professores recebem trabalhos por e-mail e WhatsApp e perdem o controle de quem 
 
 | Quem | O que faz no sistema |
 |---|---|
-| Professor | Cadastra turmas, alunos e atividades, e corrige as entregas |
+| Professor | Cadastra turmas, alunos e atividades, cria o login dos alunos, corrige as entregas e vê as estatísticas da turma |
 | Aluno | Envia e reenvia a entrega de cada atividade da sua turma |
 
 **Regras de negócio.** O que o sistema garante ou impede:
@@ -94,8 +95,9 @@ A API é organizada em camadas. Uma requisição entra pelo Controller, passa pe
 | Aluno | `V2__criar_alunos.py`, pronta | `Aluno`, pronta | `AlunoRepository`, pronta | `AlunoRequestDTO`, `AlunoResponseDTO`, prontos | `AlunoMapper`, implementada | `AlunoService`, implementada | `aluno_controller`, implementada |
 | Atividade | `V3__criar_atividades.py`, pronta | `Atividade`, pronta | `AtividadeRepository`, pronta | `AtividadeRequestDTO`, `AtividadeResponseDTO`, prontos | `AtividadeMapper`, implementada | `AtividadeService`, implementada | `atividade_controller`, implementada |
 | Entrega | `V4__criar_entregas.py`, pronta | `Entrega`, pronta | `EntregaRepository`, pronta | `EntregaRequestDTO`, `EntregaReenvioRequestDTO`, `EntregaCorrecaoRequestDTO`, `EntregaResponseDTO`, `AtividadeResumoResponseDTO`, `AlunoResumoResponseDTO`, prontos | `EntregaMapper`, implementada | `EntregaService`, implementada (R1 a R4) | `entrega_controller`, implementada |
+| Usuario | `V5__criar_usuarios.py`, pronta | `Usuario`, pronta | `UsuarioRepository`, pronta | `CadastroRequestDTO`, `LoginRequestDTO`, `LoginResponseDTO`, `AcessoRequestDTO`, `UsuarioResponseDTO`, prontos | Nenhum, o Service monta o DTO | `AutenticacaoService`, implementada | `autenticacao_controller`, implementada |
 
-Fora das entidades ficam a conexão com o banco, as migrations na subida, o Swagger e o formato único de erro, em `api/config` e `api/controller/api_exception_handler.py`. As exceções de `404` de cada entidade (`TurmaNaoEncontradaException` e as outras três) moram em `api/service`.
+Fora das entidades ficam a conexão com o banco, as migrations na subida, o Swagger e o formato único de erro, em `api/config` e `api/controller/api_exception_handler.py`. As exceções de `404` de cada entidade (`TurmaNaoEncontradaException` e as outras três) moram em `api/service`, junto com `permissoes.py`, que decide o `403`. O token e o hash de senha ficam em `api/seguranca`. As estatísticas não são entidade: `EstatisticasService` lê turmas e entregas e monta `EstatisticasResponseDTO`, servido por `estatisticas_controller`.
 
 ## Entidades
 
@@ -105,34 +107,130 @@ Fora das entidades ficam a conexão com o banco, as migrations na subida, o Swag
 | Aluno | Quem entrega os trabalhos | Pertence a uma turma e faz várias entregas |
 | Atividade | Um trabalho com prazo e nota máxima | Pertence a uma turma e recebe várias entregas |
 | Entrega | O envio de um aluno para uma atividade | Pertence a um aluno e a uma atividade |
+| Usuario | Quem faz login: professor ou aluno | O professor é dono de várias turmas; o aluno tem um login ligado ao cadastro dele |
 
 Atributos, tipos e o diagrama das tabelas estão em [docs/modelo-de-dominio.md](docs/modelo-de-dominio.md).
 
 ## Rotas
 
-### As que já funcionam
+Toda escrita, menos o cadastro de professor e o login, exige `Authorization: Bearer <token>`. A única leitura fechada é a de estatísticas. Sem token válido a resposta é `401`; com token, mas sem permissão, `403`.
 
-| Verbo | Caminho | O que faz | Sucesso | Erros |
-|---|---|---|---|---|
-| `POST` | `/turmas` | Cadastra uma turma | `201` | `400` |
-| `GET` | `/turmas` | Lista as turmas | `200` | Nenhum |
-| `GET` | `/turmas/{id}` | Busca uma turma | `200` | `404` |
-| `POST` | `/alunos` | Cadastra um aluno em uma turma | `201` | `400`, `404` |
-| `POST` | `/atividades` | Cadastra uma atividade para uma turma | `201` | `400`, `404` |
-| `POST` | `/entregas` | Registra uma entrega, aplicando R1, R2 e R3 | `201` | `400`, `404` |
-| `GET` | `/entregas/{id}` | Busca uma entrega | `200` | `404` |
-| `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega não corrigida, aplicando R2 e R3 | `200` | `400`, `404` |
-| `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega, aplicando R4 | `200` | `400`, `404` |
+| Verbo | Caminho | O que faz | Quem pode | Sucesso | Erros |
+|---|---|---|---|---|---|
+| `POST` | `/auth/cadastro` | Cadastra um professor, com o `CODIGO_DE_CONVITE` do `.env` | Qualquer um com o código | `201` | `400`, `403` |
+| `POST` | `/auth/login` | Devolve um token válido por 30 minutos | Qualquer um | `200` | `400`, `401` |
+| `POST` | `/turmas` | Cadastra uma turma | Professor | `201` | `400`, `401`, `403` |
+| `GET` | `/turmas` | Lista as turmas | Qualquer um | `200` | `400` |
+| `GET` | `/turmas/{id}` | Busca uma turma | Qualquer um | `200` | `404` |
+| `PUT` | `/turmas/{id}` | Atualiza uma turma | Professor da turma | `200` | `400`, `401`, `403`, `404` |
+| `DELETE` | `/turmas/{id}` | Remove uma turma sem alunos e sem atividades | Professor da turma | `204` | `400`, `401`, `403`, `404` |
+| `GET` | `/turmas/{id}/estatisticas` | Situação das entregas da turma | Professor da turma | `200` | `401`, `403`, `404` |
+| `POST` | `/alunos` | Cadastra um aluno em uma turma | Professor da turma | `201` | `400`, `401`, `403`, `404` |
+| `GET` | `/alunos` | Lista os alunos | Qualquer um | `200` | `400` |
+| `GET` | `/alunos/{id}` | Busca um aluno | Qualquer um | `200` | `404` |
+| `PUT` | `/alunos/{id}` | Atualiza um aluno e o login dele | Professor da turma | `200` | `400`, `401`, `403`, `404` |
+| `DELETE` | `/alunos/{id}` | Remove um aluno sem entregas, com o login dele | Professor da turma | `204` | `400`, `401`, `403`, `404` |
+| `POST` | `/alunos/{id}/acesso` | Cria o login do aluno | Professor da turma | `201` | `400`, `401`, `403`, `404` |
+| `POST` | `/atividades` | Cadastra uma atividade para uma turma | Professor da turma | `201` | `400`, `401`, `403`, `404` |
+| `GET` | `/atividades` | Lista as atividades | Qualquer um | `200` | `400` |
+| `GET` | `/atividades/{id}` | Busca uma atividade | Qualquer um | `200` | `404` |
+| `PUT` | `/atividades/{id}` | Atualiza uma atividade | Professor da turma | `200` | `400`, `401`, `403`, `404` |
+| `DELETE` | `/atividades/{id}` | Remove uma atividade sem entregas | Professor da turma | `204` | `400`, `401`, `403`, `404` |
+| `POST` | `/entregas` | Registra uma entrega, aplicando R1, R2 e R3 | O próprio aluno | `201` | `400`, `401`, `403`, `404` |
+| `GET` | `/entregas` | Lista as entregas | Qualquer um | `200` | `400` |
+| `GET` | `/entregas/{id}` | Busca uma entrega | Qualquer um | `200` | `404` |
+| `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega não corrigida, aplicando R2 e R3 | O próprio aluno | `200` | `400`, `401`, `403`, `404` |
+| `PUT` | `/entregas/{id}/correcao` | Lança a nota, aplicando R4 | Professor da turma | `200` | `400`, `401`, `403`, `404` |
+| `DELETE` | `/entregas/{id}` | Remove uma entrega ainda não corrigida (R3) | O próprio aluno | `204` | `400`, `401`, `403`, `404` |
 
-### Autenticação
+Quando a atualização ou a remoção é recusada:
 
-| Verbo | Caminho | O que faz | Sucesso | Erros |
-|---|---|---|---|---|
-| `POST` | `/auth/cadastro` | Cadastra um professor, com o `CODIGO_DE_CONVITE` do `.env` | `201` | `400`, `403` |
-| `POST` | `/auth/login` | Devolve um token válido por 30 minutos | `200` | `400`, `401` |
-| `POST` | `/alunos/{id}/acesso` | O professor da turma cria o login do aluno | `201` | `400`, `401`, `403`, `404` |
+| Rota | Recusa quando |
+|---|---|
+| `DELETE /turmas/{id}` | A turma tem alunos ou atividades |
+| `PUT /alunos/{id}` | O e-mail já está em uso, ou o aluno tem entregas e muda de turma |
+| `DELETE /alunos/{id}` | O aluno tem entregas |
+| `PUT /atividades/{id}` | A atividade tem entregas e o pedido muda prazo, nota máxima ou turma |
+| `DELETE /atividades/{id}` | A atividade tem entregas |
+| `DELETE /entregas/{id}` | A entrega já foi corrigida (R3) |
 
-Todo `POST`, `PUT` e `DELETE`, menos o cadastro e o login, exige o cabeçalho `Authorization: Bearer <token>`. Sem token válido a resposta é `401`, e sem permissão é `403`. Para manter os logins entre reinícios da API, defina a variável de ambiente `JWT_SEGREDO`, com 32 caracteres ou mais.
+### Exemplos
+
+Um roteiro do começo ao fim, na ordem em que as rotas fazem sentido. Os ids e datas são de exemplo.
+
+**`POST /auth/cadastro`**, sem token:
+
+```json
+{ "nome": "Carla Lima", "email": "carla@email.com", "senha": "senha-da-carla", "codigoConvite": "professor-local" }
+```
+
+`201`: `{ "id": 1, "nome": "Carla Lima", "email": "carla@email.com", "papel": "PROFESSOR", "alunoId": null }`
+
+**`POST /auth/login`**:
+
+```json
+{ "email": "carla@email.com", "senha": "senha-da-carla" }
+```
+
+`200`: `{ "token": "eyJhbGciOi...", "tipo": "Bearer", "expiraEm": "2026-12-01T20:00:00" }`. Daqui em diante, mande `Authorization: Bearer eyJhbGciOi...`.
+
+**`POST /turmas`**: `{ "nome": "3ª fase noturno", "disciplina": "Backend" }`
+
+`201`: `{ "id": 1, "nome": "3ª fase noturno", "disciplina": "Backend" }`
+
+**`GET /turmas/1`**: `200`, com o mesmo JSON. `GET /turmas/999` dá `404`.
+
+**`PUT /turmas/1`**: `{ "nome": "3ª fase noturno B", "disciplina": "Backend" }` dá `200` com a turma atualizada.
+
+**`POST /alunos`**: `{ "nome": "Ana Souza", "email": "ana.souza@email.com", "turmaId": 1 }`
+
+`201`: `{ "id": 1, "nome": "Ana Souza", "email": "ana.souza@email.com", "turma": { "id": 1, "nome": "3ª fase noturno", "disciplina": "Backend" } }`
+
+**`POST /alunos/1/acesso`**: `{ "senha": "senha-da-ana" }`
+
+`201`: `{ "id": 2, "nome": "Ana Souza", "email": "ana.souza@email.com", "papel": "ALUNO", "alunoId": 1 }`. A Ana entra com `POST /auth/login`, usando o e-mail dela.
+
+**`PUT /alunos/1`**: o mesmo corpo do `POST`, com os dados novos. Responde `200`.
+
+**`POST /atividades`**: `{ "titulo": "API REST de tarefas", "descricao": "CRUD com Spring", "prazo": "2026-10-07", "notaMaxima": 10, "turmaId": 1 }`
+
+`201`: `{ "id": 1, "titulo": "API REST de tarefas", "descricao": "CRUD com Spring", "prazo": "2026-10-07", "notaMaxima": 10.0, "turma": { "id": 1, "nome": "3ª fase noturno", "disciplina": "Backend" } }`
+
+**`PUT /atividades/1`**: o mesmo corpo, com os dados novos. Responde `200`.
+
+**`POST /entregas`**, com o token da Ana, um dia depois do prazo:
+
+```json
+{ "atividadeId": 1, "alunoId": 1, "link": "https://github.com/aluno/trabalho-api-rest" }
+```
+
+`201`:
+
+```json
+{
+  "id": 1,
+  "atividade": { "id": 1, "titulo": "API REST de tarefas", "prazo": "2026-10-07", "notaMaxima": 10.0 },
+  "aluno": { "id": 1, "nome": "Ana Souza" },
+  "link": "https://github.com/aluno/trabalho-api-rest",
+  "entregueEm": "2026-10-08T19:30:00",
+  "atrasada": true,
+  "notaTeto": 7.0,
+  "nota": null,
+  "corrigidaEm": null
+}
+```
+
+**`PUT /entregas/1/reenvio`**, com o token da Ana: `{ "link": "https://github.com/aluno/trabalho-api-rest-v2" }` dá `200`, com o link novo e o atraso recalculado.
+
+**`PUT /entregas/1/correcao`**, com o token da professora: `{ "nota": 6.5 }` dá `200`, com `"nota": 6.5` e `corrigidaEm` preenchido. `{ "nota": 8 }` dá `400`, com a mensagem da R4.
+
+**`GET /entregas/1`**: `200`, com o mesmo `EntregaResponseDTO`.
+
+**`DELETE /entregas/1`**, com o token da Ana: `204` se a entrega não foi corrigida. Depois da correção, `400` (R3).
+
+**`DELETE /atividades/1`**, **`DELETE /alunos/1`** e **`DELETE /turmas/1`**: `204`, sem corpo, quando nada depende do registro. Senão, `400`, com o motivo na `mensagem`.
+
+As listagens e as estatísticas têm exemplo nas seções abaixo.
 
 ### Erros
 
@@ -149,7 +247,7 @@ Todo erro sai no mesmo formato. Este é o `400` de uma regra de negócio violada
 }
 ```
 
-Um campo inválido também devolve `400`, com a lista `campos` dizendo qual campo corrigir. Um id que não existe devolve `404`.
+Um campo inválido também devolve `400`, com a lista `campos` dizendo qual campo corrigir. Um id que não existe devolve `404`. Sem token, `401`, com o cabeçalho `WWW-Authenticate: Bearer`.
 
 ### Listagens: página, ordem e filtros
 
@@ -205,22 +303,6 @@ Os filtros de texto procuram um trecho, sem diferenciar maiúsculas. Exemplo: `G
 }
 ```
 
-### Atualizar e remover
-
-Todas exigem token e respondem `400`, `401`, `403` ou `404` em caso de erro.
-
-| Verbo | Caminho | Quem pode | Quando é recusada |
-|---|---|---|---|
-| `PUT` | `/turmas/{id}` | Professor da turma | Campo inválido |
-| `DELETE` | `/turmas/{id}` | Professor da turma | Turma com alunos ou atividades |
-| `PUT` | `/alunos/{id}` | Professor da turma | E-mail em uso, ou troca de turma de quem já tem entregas |
-| `DELETE` | `/alunos/{id}` | Professor da turma | Aluno com entregas |
-| `PUT` | `/atividades/{id}` | Professor da turma | Com entregas, prazo, nota máxima e turma não mudam |
-| `DELETE` | `/atividades/{id}` | Professor da turma | Atividade com entregas |
-| `DELETE` | `/entregas/{id}` | O próprio aluno | Entrega já corrigida (R3) |
-
-As consultas `GET /alunos`, `GET /alunos/{id}`, `GET /atividades`, `GET /atividades/{id}` e `GET /entregas` também respondem.
-
 O contrato completo, com todas as rotas e os DTOs, está em [docs/contrato-da-api.md](docs/contrato-da-api.md).
 
 ## Como executar
@@ -254,8 +336,23 @@ Para parar: `Ctrl+C` na API e `docker compose stop` no banco. Para apagar o banc
 | Parte | Situação |
 |---|---|
 | Desenho | Pronto: problema e regras neste README; modelo de domínio e contrato da API em `docs/`, iguais ao código |
-| Estrutura | As 4 entidades têm todas as camadas |
-| API e regras | As quatro entidades têm cadastro, listagem, busca, atualização e remoção. A entrega é atualizada pelo reenvio e pela correção. As quatro regras, R1 a R4, estão implementadas no `EntregaService` |
+| Estrutura | As 5 entidades têm todas as camadas |
+| API e regras | Turma, aluno e atividade têm cadastro, listagem, busca, atualização e remoção. A entrega tem cadastro, listagem, busca, reenvio, correção e remoção. R1 a R4 estão no `EntregaService` |
+| Listagens | Página, ordem e filtros nas quatro listagens |
+| Carta C4 | Login com JWT, senhas com BCrypt, `401` sem token e `403` sem permissão |
+| Aplicação prática | Estatísticas da turma, só para o professor dela |
+
+## Limitações
+
+- O token vale 30 minutos e não pode ser revogado antes disso. "Sair" só apaga o token do lado do cliente.
+- Sem `JWT_SEGREDO` definido, a API sorteia uma chave a cada subida, e todo login cai no reinício.
+- Não há troca nem recuperação de senha, nem rota para listar ou editar usuários.
+- O login não tem limite de tentativas.
+- As leituras, menos as estatísticas, são públicas, inclusive o e-mail dos alunos. Em produção, deveriam exigir login por causa da LGPD.
+- Cada aluno pertence a uma única turma.
+- A entrega é um link: a API não confere se ele abre nem guarda arquivo.
+- O atraso usa o relógio do servidor, sem fuso por aluno.
+
 ## Documentação
 
 | Documento | O que tem |
