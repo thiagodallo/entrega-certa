@@ -176,7 +176,7 @@ Os filtros de texto procuram um trecho, sem diferenciar maiúsculas. Exemplo: `G
 
 ### Estatísticas da turma
 
-`GET /turmas/{id}/estatisticas` responde `200`, ou `404` se a turma não existe. Cada aluno deve uma entrega por atividade, então `esperadas` é alunos vezes atividades, e se divide em quatro:
+`GET /turmas/{id}/estatisticas` exige o login do professor da turma: sem token, `401`; outro usuário, `403`; turma inexistente, `404`. Cada aluno deve uma entrega por atividade, então `esperadas` é alunos vezes atividades, e se divide em quatro:
 
 | Campo | O que conta |
 |---|---|

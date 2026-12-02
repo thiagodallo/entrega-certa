@@ -2,7 +2,7 @@
 
 O contrato é o que o cliente da API enxerga: rotas, JSON e status.
 
-> A coluna **Funciona** diz se a rota já responde. Toda escrita exige token: sem ele, `401`; sem permissão, `403` (ver [plano-da-carta.md](plano-da-carta.md)).
+> A coluna **Funciona** diz se a rota já responde. Toda escrita exige token: sem ele, `401`; sem permissão, `403`. A única leitura fechada é a de estatísticas (ver [plano-da-carta.md](plano-da-carta.md)).
 
 ## Convenções
 
@@ -68,7 +68,7 @@ As que nascem das regras de negócio do README.
 | `POST` | `/entregas` | Registra a entrega de um aluno, calcula se está atrasada e qual é o teto da nota | R1, R2 e R3 | `201` | `400`, `404` |
 | `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega ainda não corrigida e recalcula atraso e teto | R2 e R3 | `200` | `400`, `404` |
 | `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega | R4 | `200` | `400`, `404` |
-| `GET` | `/turmas/{id}/estatisticas` | Mostra a situação das entregas da turma, por atividade e no geral, e os alunos em risco | R2 | `200` | `400`, `404` |
+| `GET` | `/turmas/{id}/estatisticas` | Mostra a situação das entregas da turma, por atividade e no geral, e os alunos em risco. Só o professor da turma | R2 | `200` | `400`, `401`, `403`, `404` |
 
 As quatro funcionam. A estatística está explicada no [README](../README.md#estatísticas-da-turma). As outras três recebem e devolvem os DTOs da tabela abaixo.
 
