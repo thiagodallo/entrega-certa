@@ -20,6 +20,7 @@ from api.controller import (
     entrega_controller,
     estatisticas_controller,
     turma_controller,
+    usuario_controller,
 )
 from api.controller.api_exception_handler import registrar_tratadores_de_erro
 from api.seguranca.guardiao import proteger_escritas
@@ -44,6 +45,7 @@ app.include_router(aluno_controller.router)
 app.include_router(atividade_controller.router)
 app.include_router(entrega_controller.router)
 app.include_router(estatisticas_controller.router)
+app.include_router(usuario_controller.router)
 app.mount("/painel", StaticFiles(directory=PASTA_DO_PAINEL, html=True), name="painel")
 
 

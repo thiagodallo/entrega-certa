@@ -19,7 +19,7 @@ from api.service.nao_autenticado_exception import NaoAutenticadoException
 
 METODOS_DE_LEITURA = {"GET", "HEAD", "OPTIONS"}
 ESCRITAS_PUBLICAS = {"/auth/cadastro", "/auth/login"}
-LEITURAS_PROTEGIDAS = re.compile(r"^/turmas/[^/]+/estatisticas/?$")
+LEITURAS_PROTEGIDAS = re.compile(r"^(/turmas/[^/]+/estatisticas|/usuarios(/[^/]*)?)/?$")
 MENSAGEM_SEM_TOKEN = "Token ausente, inválido ou expirado. Faça login."
 
 esquema_bearer = HTTPBearer(auto_error=False)
