@@ -2,7 +2,7 @@
 
 O contrato é o que o cliente da API enxerga: rotas, JSON e status.
 
-> A coluna **Funciona** diz se a rota já responde. Toda escrita exige token: sem ele, `401`; sem permissão, `403`. A única leitura fechada é a de estatísticas (ver [plano-da-carta.md](plano-da-carta.md)).
+> Todas as rotas funcionam. Toda escrita, menos o cadastro de professor e o login, exige token: sem ele, `401`; sem permissão, `403`. A única leitura fechada é a de estatísticas (ver [plano-da-carta.md](plano-da-carta.md)).
 
 ## Convenções
 
@@ -17,6 +17,14 @@ O contrato é o que o cliente da API enxerga: rotas, JSON e status.
 
 ## Rotas
 
+### Autenticação
+
+| Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
+|---|---|---|---|---|---|---|---|
+| `POST` | `/auth/cadastro` | Cadastra um professor, com o código de convite | `CadastroRequestDTO` | `UsuarioResponseDTO` | `201` | `400`, `403` | sim |
+| `POST` | `/auth/login` | Devolve um token válido por 30 minutos | `LoginRequestDTO` | `LoginResponseDTO` | `200` | `400`, `401` | sim |
+| `POST` | `/alunos/{id}/acesso` | O professor da turma cria o login do aluno | `AcessoRequestDTO` | `UsuarioResponseDTO` | `201` | `400`, `401`, `403`, `404` | sim |
+
 ### Turmas
 
 A API simples do projeto.
@@ -25,7 +33,7 @@ A API simples do projeto.
 |---|---|---|---|---|---|---|---|
 | `GET` | `/turmas` | Lista as turmas | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `TurmaResponseDTO` | `200` | `400` | sim |
 | `GET` | `/turmas/{id}` | Busca uma turma | Nenhuma | `TurmaResponseDTO` | `200` | `404` | sim |
-| `POST` | `/turmas` | Cadastra uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `201` | `400` | sim |
+| `POST` | `/turmas` | Cadastra uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `201` | `400`, `401`, `403` | sim |
 | `PUT` | `/turmas/{id}` | Atualiza uma turma | `TurmaRequestDTO` | `TurmaResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
 | `DELETE` | `/turmas/{id}` | Remove uma turma sem alunos e sem atividades | Nenhuma | Nenhuma (sem corpo) | `204` | `400`, `401`, `403`, `404` | sim |
 
@@ -33,7 +41,7 @@ A API simples do projeto.
 
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
-| `POST` | `/alunos` | Cadastra um aluno em uma turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `201` | `400`, `404` | sim |
+| `POST` | `/alunos` | Cadastra um aluno em uma turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `201` | `400`, `401`, `403`, `404` | sim |
 | `GET` | `/alunos` | Lista os alunos | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `AlunoResponseDTO` | `200` | `400` | sim |
 | `GET` | `/alunos/{id}` | Busca um aluno | Nenhuma | `AlunoResponseDTO` | `200` | `404` | sim |
 | `PUT` | `/alunos/{id}` | Atualiza um aluno e o login dele. Com entregas, não muda de turma | `AlunoRequestDTO` | `AlunoResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
@@ -43,7 +51,7 @@ A API simples do projeto.
 
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
 |---|---|---|---|---|---|---|---|
-| `POST` | `/atividades` | Cadastra uma atividade para uma turma | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `201` | `400`, `404` | sim |
+| `POST` | `/atividades` | Cadastra uma atividade para uma turma | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `201` | `400`, `401`, `403`, `404` | sim |
 | `GET` | `/atividades` | Lista as atividades | `page`, `size`, `sort` e filtros | `PaginaResponseDTO` de `AtividadeResponseDTO` | `200` | `400` | sim |
 | `GET` | `/atividades/{id}` | Busca uma atividade | Nenhuma | `AtividadeResponseDTO` | `200` | `404` | sim |
 | `PUT` | `/atividades/{id}` | Atualiza uma atividade. Com entregas, prazo, nota máxima e turma não mudam | `AtividadeRequestDTO` | `AtividadeResponseDTO` | `200` | `400`, `401`, `403`, `404` | sim |
@@ -65,10 +73,10 @@ As que nascem das regras de negócio do README.
 
 | Verbo | Caminho | O que faz | Regra | Sucesso | Erros |
 |---|---|---|---|---|---|
-| `POST` | `/entregas` | Registra a entrega de um aluno, calcula se está atrasada e qual é o teto da nota | R1, R2 e R3 | `201` | `400`, `404` |
-| `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega ainda não corrigida e recalcula atraso e teto | R2 e R3 | `200` | `400`, `404` |
-| `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega | R4 | `200` | `400`, `404` |
-| `GET` | `/turmas/{id}/estatisticas` | Mostra a situação das entregas da turma, por atividade e no geral, e os alunos em risco. Só o professor da turma | R2 | `200` | `400`, `401`, `403`, `404` |
+| `POST` | `/entregas` | Registra a entrega de um aluno, calcula se está atrasada e qual é o teto da nota | R1, R2 e R3 | `201` | `400`, `401`, `403`, `404` |
+| `PUT` | `/entregas/{id}/reenvio` | Troca o link de uma entrega ainda não corrigida e recalcula atraso e teto | R2 e R3 | `200` | `400`, `401`, `403`, `404` |
+| `PUT` | `/entregas/{id}/correcao` | Lança a nota da entrega | R4 | `200` | `400`, `401`, `403`, `404` |
+| `GET` | `/turmas/{id}/estatisticas` | Mostra a situação das entregas da turma, por atividade e no geral, e os alunos em risco. Só o professor da turma | R2 | `200` | `401`, `403`, `404` |
 
 As quatro funcionam. A estatística está explicada no [README](../README.md#estatísticas-da-turma). As outras três recebem e devolvem os DTOs da tabela abaixo.
 
@@ -90,6 +98,11 @@ O que entra não é igual ao que sai: o cliente não envia `id` nem campos que a
 | `EntregaResponseDTO` | saída | `id`, `atividade`, `aluno`, `link`, `entregueEm`, `atrasada`, `notaTeto`, `nota`, `corrigidaEm` | Nenhuma |
 | `AtividadeResumoResponseDTO` | saída, dentro de `EntregaResponseDTO` | `id`, `titulo`, `prazo`, `notaMaxima` | Nenhuma |
 | `AlunoResumoResponseDTO` | saída, dentro de `EntregaResponseDTO` | `id`, `nome` | Nenhuma |
+| `CadastroRequestDTO` | entrada | `nome`, `email`, `senha`, `codigoConvite` | Todos obrigatórios; `email` em formato de e-mail; `senha` de 8 caracteres a 72 bytes |
+| `LoginRequestDTO` | entrada | `email`, `senha` | Os dois obrigatórios |
+| `LoginResponseDTO` | saída | `token`, `tipo` (sempre `Bearer`), `expiraEm` | Nenhuma |
+| `AcessoRequestDTO` | entrada | `senha` | De 8 caracteres a 72 bytes |
+| `UsuarioResponseDTO` | saída | `id`, `nome`, `email`, `papel`, `alunoId` | Nenhuma. A senha nunca sai |
 
 Como a R2 conta o atraso: vale o dia de `entregueEm`, no relógio do servidor. Entrega até o dia do prazo está em dia; no dia seguinte, até 23h59, entra como atrasada; do segundo dia em diante é recusada. O reenvio refaz essa conta com a data do reenvio.
 
@@ -180,6 +193,8 @@ No `400` de validação, a lista `campos` traz um item por campo inválido: `{"c
 | `404` | Id que não existe |
 | `400` | Regra de negócio violada: a `mensagem` diz qual regra barrou o pedido |
 | `400` | E-mail de aluno repetido em `POST /alunos`: `Já existe um aluno com este e-mail` |
+| `401` | Sem token, token inválido ou expirado, ou e-mail e senha errados no login |
+| `403` | Usuário sem permissão: não é professor, não é o professor da turma ou não é o próprio aluno |
 
 Mensagens das regras:
 
