@@ -9,12 +9,13 @@ Projeto Final da disciplina de Backend (Engenharia de Software, SATC). **Entrega
 - [Integrantes](#integrantes)
 - [O problema](#o-problema)
 - [Tecnologias](#tecnologias)
+- [Limitações](#limitações)
 - [Arquitetura](#arquitetura)
 - [Entidades](#entidades)
 - [Rotas](#rotas)
 - [Como executar](#como-executar)
 - [Situação do projeto](#situação-do-projeto)
-- [Limitações](#limitações)
+- [Carta-desafio C4, Guardião](#carta-desafio-c4-guardião)
 - [Documentação](#documentação)
 
 ## Integrantes
@@ -85,6 +86,22 @@ O template e os critérios da disciplina foram escritos para Java + Spring Boot.
 | P7 e P8 Regras | `RegraDeNegocioException` no Service | A mesma `RegraDeNegocioException`, lançada no Service |
 | Formato de erro | `ApiExceptionHandler`, `ErroDTO` | [`api_exception_handler.py`](api/controller/api_exception_handler.py), com o mesmo `ErroDTO` |
 | Swagger | springdoc-openapi | FastAPI, nos mesmos caminhos `/swagger-ui.html` e `/v3/api-docs` |
+| N3: CRUD no Service (`getOne`, `getAll`, `create`, `update`, `delete`) | Métodos do Service | `buscar_por_id`, `listar`, `criar`, `atualizar` e `remover`, em cada Service |
+| N3: erros por `@RestControllerAdvice` | `@RestControllerAdvice` | `registrar_tratadores_de_erro`, em `api_exception_handler.py` |
+| N3: paginação com `Pageable` | `Pageable` do Spring Data | `page`, `size` e `sort` em `PaginacaoDTO`, aplicados por `api/repository/paginacao.py` |
+| N3: carta C4 com Spring Security | Spring Security, JWT e `BCryptPasswordEncoder` | Middleware em `api/seguranca/guardiao.py`, JWT com `pyjwt` e hash com `bcrypt` |
+| N3: carta C5 | `Dockerfile` com Maven | `Dockerfile` com uv, e o serviço `api` no `docker-compose.yml` |
+
+## Limitações
+
+- O token vale 30 minutos e não pode ser revogado antes disso. "Sair" só apaga o token do lado do cliente.
+- Sem `JWT_SEGREDO` definido, a API sorteia uma chave a cada subida, e todo login cai no reinício.
+- A senha muda em `PUT /usuarios/{id}`, mas não há recuperação de senha esquecida.
+- O login não tem limite de tentativas.
+- As leituras, menos as estatísticas, são públicas, inclusive o e-mail dos alunos. Em produção, deveriam exigir login por causa da LGPD.
+- Cada aluno pertence a uma única turma.
+- A entrega é um link: a API não confere se ele abre nem guarda arquivo.
+- O atraso usa o relógio do servidor, sem fuso por aluno.
 
 ## Arquitetura
 
@@ -378,16 +395,19 @@ Para parar: `docker compose stop` (ou `Ctrl+C`, se a API estiver rodando pelo uv
 | Aplicação prática | Estatísticas da turma, só para o professor dela |
 | Extra, carta C5 | `Dockerfile` da API e `docker compose up` subindo API e banco |
 
-## Limitações
+## Carta-desafio C4, Guardião
 
-- O token vale 30 minutos e não pode ser revogado antes disso. "Sair" só apaga o token do lado do cliente.
-- Sem `JWT_SEGREDO` definido, a API sorteia uma chave a cada subida, e todo login cai no reinício.
-- A senha muda em `PUT /usuarios/{id}`, mas não há recuperação de senha esquecida.
-- O login não tem limite de tentativas.
-- As leituras, menos as estatísticas, são públicas, inclusive o e-mail dos alunos. Em produção, deveriam exigir login por causa da LGPD.
-- Cada aluno pertence a uma única turma.
-- A entrega é um link: a API não confere se ele abre nem guarda arquivo.
-- O atraso usa o relógio do servidor, sem fuso por aluno.
+Carta sorteada para a equipe. Os três critérios de aceite, e onde estão:
+
+| Critério | Como foi implementado |
+|---|---|
+| Rota de login que devolve um JWT válido | `POST /auth/login` confere e-mail e senha e devolve um token HS256 de 30 minutos (`api/seguranca/tokens.py`) |
+| `POST`, `PUT` e `DELETE` exigem token, com `401` sem ele | `api/seguranca/guardiao.py` barra toda escrita sem `Authorization: Bearer` válido antes do Controller. Rota de escrita nova já nasce protegida |
+| Senhas com hash, nunca em texto puro | BCrypt com custo 12 em `api/seguranca/senhas.py`. O banco guarda só `senha_hash`, e nenhum DTO devolve a senha |
+
+**Integração ao tema.** O login não ficou como módulo à parte: o token diz quem é professor e quem é aluno, e as regras usam isso. O professor só altera e corrige nas turmas dele, e o aluno só entrega, reenvia ou remove em nome dele. Fora disso, `403`. As estatísticas da turma só abrem para o professor dela.
+
+**Como demonstrar:** `POST /turmas` sem token dá `401`. Faça login, mande o token e o mesmo pedido dá `201`. Entre como aluno e tente criar uma turma: `403`. O plano da carta, a Entrega 01, está em [docs/plano-da-carta.md](docs/plano-da-carta.md).
 
 ## Documentação
 
